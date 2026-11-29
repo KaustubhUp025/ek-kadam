@@ -5,6 +5,7 @@ comes from engine.classify, so the explanation cannot drift from the real decisi
 """
 from __future__ import annotations
 
+import mimetypes
 from pathlib import Path
 
 from fastapi import APIRouter, Request
@@ -12,6 +13,10 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from . import cards, engine, guard
+
+# The slim Python image does not know these, and would serve the page's art and fonts as text.
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("font/woff2", ".woff2")
 
 PAGE = Path(__file__).resolve().parent.parent / "static" / "judge.html"
 

@@ -67,8 +67,20 @@
       <div>
         <label for="patience">How long to wait after they stop: <b id="patienceValue"></b> seconds</label>
         <input type="range" id="patience" min="3" max="8" step="1">
-        <p><label><input type="checkbox" id="wispr"> We will use Wispr Flow
-          (<span id="shortcut"></span>) to answer</label></p>
+        <fieldset>
+          <legend>Who will speak the answers?</legend>
+          <p><label><input type="radio" name="speaker" value="under16" id="under16">
+            <b>Under-16 safe mode.</b> Wispr is for grown-ups (reading the diary). The child's
+            voice goes only to this app's own speech service, never to Wispr or the browser maker.
+            Without that service the child taps or types. Quit Wispr before the child starts.</label></p>
+          <p><label><input type="radio" name="speaker" value="older" id="older">
+            <b>16+ or permitted: Wispr answer mode.</b></label></p>
+          <p><label><input type="checkbox" id="confirmed"> The speaker is 16 or older (with a
+            parent's consent if under 18), or Wispr has given written permission</label></p>
+          <p><label><input type="checkbox" id="wispr"> The speaker answers with Wispr Flow
+            (<span id="shortcut"></span>)</label></p>
+        </fieldset>
+        <p class="note" id="voiceNote" hidden></p>
         <label for="wisprTest">Test: click here, press the shortcut, say a few words, press it again</label>
         <textarea id="wisprTest" rows="2"></textarea>
         <p id="wisprResult" role="status"></p>

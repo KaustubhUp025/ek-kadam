@@ -14,8 +14,14 @@ let lastResult = null;
 let previousAnswer = "";
 let log = [];
 
+// False means under-16 safe mode: no Wispr paste and no browser speech service.
+const thirdParty = !isDemo && thirdPartyVoiceAllowed(config);
+if (!thirdParty) config.wispr = false;
+const WISPR_OFF = "Wispr is off in this mode. Speak, type or tap a picture.";
+
 const dictation = el("dictation");
 const paste = watchForPaste(dictation, () => {
+  if (!thirdParty) { paste.clear(); say(WISPR_OFF); return; }
   if (!listener) return;
   // A paste shows Wispr is in use even if the box was not ticked: from now on
   // a pause must never submit before Wispr's words arrive.
@@ -113,6 +119,15 @@ function endListening() {
   setListening(false);
 }
 
+const focusDictation = () => { if (thirdParty) dictation.focus(); };
+
+async function checkAi() {
+  try { aiReady = !isDemo && (await api("/api/status")).ai === "ready"; } catch { aiReady = false; }
+  el("engine").textContent = isDemo ? "" : aiReady ? "Listening with this app's speech service"
+    : thirdParty ? "Listening with your browser's speech service (audio goes to the browser maker)"
+      : "Voice is not ready. Nothing you say is sent. Tap a picture or type.";
+}
+
 async function startTurn() {
   window.speechSynthesis?.cancel();
   endListening();
@@ -123,12 +138,17 @@ async function startTurn() {
   lastResult = null;
   checkedThisPause = false;
   setListening(true);
-  dictation.focus();
+  focusDictation();
+  const mine = turnId;
+  if (!aiReady) await checkAi();          // it may have finished waking up
+  if (mine !== turnId) return;
   say(config.wispr ? `Your turn. Press ${shortcutName()}, talk, press it again.`
-    : "Your turn. Take your time.");
-  listener = new Listener({ useBrowserSpeech: !aiReady, onPause, onError: say });
+    : aiReady || thirdParty ? "Your turn. Take your time."
+      : "Tap a picture, or type and press I'm done.");
+  if (!aiReady && !thirdParty) showChoices();
+  listener = new Listener({ useBrowserSpeech: !aiReady && thirdParty, onPause, onError: say });
   await listener.start();
-  dictation.focus();
+  focusDictation();
 }
 
 function onPause(silent, heardSpeech) {
@@ -208,6 +228,8 @@ function apply(result, final, reason) {
     freshSegment();
   } else if (result.state === "ANSWER_REACHED" && final) {
     capture(result.answer, "voice", result);
+  } else if (result.state === "THINKING" && result.source === "stumble") {
+    say("Take your time.");
   } else if (result.state === "THINKING" && reason === "done") {
     say("I did not hear words yet. Say it again, or tap a picture.");
   }
@@ -304,7 +326,13 @@ function wire() {
   el("slower").onclick = (e) => toggle(e.target);
   el("still").onclick = (e) => document.body.classList.toggle("still", toggle(e.target));
   holdToLeave(el("grownups"));
-  window.addEventListener("focus", () => { if (listener) dictation.focus(); });
+  window.addEventListener("focus", () => { if (listener) focusDictation(); });
+  if (!thirdParty && !isDemo) {
+    for (const type of ["paste", "drop"]) {
+      dictation.addEventListener(type, (e) => { e.preventDefault(); say(WISPR_OFF); });
+    }
+  }
+  if (thirdParty) el("dictationLabel").textContent = "Words from Wispr, or type here";
 }
 
 async function begin() {
@@ -326,9 +354,7 @@ async function begin() {
   wire();
   entry();
   render();
-  try { aiReady = !isDemo && (await api("/api/status")).ai === "ready"; } catch { aiReady = false; }
-  el("engine").textContent = isDemo ? "" : aiReady ? "Listening with Whisper"
-    : "Listening with your browser's speech service (audio goes to the browser maker)";
+  await checkAi();
   if (isDemo) runDemo();
 }
 

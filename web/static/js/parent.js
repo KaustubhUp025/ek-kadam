@@ -90,10 +90,28 @@ function readEchoPhrases() {
   }).filter(Boolean);
 }
 
+let aiState = "";
+
 function keepSettings() {
   el("patienceValue").textContent = el("patience").value;
-  saveSettings({ patience: Number(el("patience").value), wispr: el("wispr").checked,
+  const speaker = el("older").checked ? "older" : "under16";
+  el("confirmed").disabled = speaker !== "older";
+  if (speaker !== "older") el("confirmed").checked = false;
+  const allowed = thirdPartyVoiceAllowed({ speaker, confirmed: el("confirmed").checked });
+  el("wispr").disabled = !allowed;
+  if (!allowed) el("wispr").checked = false;
+  saveSettings({ patience: Number(el("patience").value), speaker,
+    confirmed: el("confirmed").checked, wispr: el("wispr").checked,
     echoPhrases: readEchoPhrases(), code: el("code").value });
+  voiceNote();
+}
+
+function voiceNote() {
+  const silent = el("under16").checked && aiState && aiState !== "ready";
+  el("voiceNote").hidden = !silent;
+  el("voiceNote").textContent = aiState === "waking"
+    ? "The speech service is waking up. Wait for “AI ready” before the child starts."
+    : "The speech service is not available, so in this mode the child taps a picture or types.";
 }
 
 async function showStatus() {
@@ -102,6 +120,8 @@ async function showStatus() {
   try {
     const status = await api("/api/status");
     el("aiStatus").textContent = words[status.ai];
+    aiState = status.ai;
+    voiceNote();
     el("codeRow").hidden = !(status.needs_code || status.ai === "locked");
     if (status.ai === "waking") setTimeout(showStatus, 10000);
   } catch {
@@ -112,17 +132,24 @@ async function showStatus() {
 async function begin() {
   const current = settings();
   el("patience").value = current.patience;
+  el(current.speaker === "older" ? "older" : "under16").checked = true;
+  el("confirmed").checked = current.confirmed;
   el("wispr").checked = current.wispr;
   el("code").value = current.code;
   el("echo").value = current.echoPhrases
     .map((p) => (p.action === "break" ? `${p.phrase} = break` : p.phrase)).join("\n");
   el("shortcut").textContent = shortcutName();
   keepSettings();
-  ["patience", "wispr", "echo"].forEach((id) => el(id).addEventListener("input", keepSettings));
+  ["patience", "under16", "older", "confirmed", "wispr", "echo"].forEach((id) => el(id).addEventListener("input", keepSettings));
   el("code").addEventListener("change", () => { keepSettings(); showStatus(); });
 
   watchForPaste(el("wisprTest"), () => {
-    el("wisprResult").textContent = "✓ Text arrived. Wispr mode is on.";
+    if (!thirdPartyVoiceAllowed(settings())) {
+      el("wisprResult").textContent =
+        "✓ Wispr works for you. In under-16 safe mode, quit Wispr before your child starts.";
+      return;
+    }
+    el("wisprResult").textContent = "✓ Text arrived. Wispr answer mode is on.";
     el("wispr").checked = true;
     keepSettings();
   });
@@ -148,7 +175,9 @@ async function begin() {
   el("startSession").onclick = () => {
     if (!deck.length) el("startStatus").textContent = "Add homework or load a sample first.";
     else if (deck.some((c) => !c.parent_approved)) el("startStatus").textContent = "Please check and approve every card first.";
-    else { keepSettings(); location.href = "/child"; }
+    else if (el("older").checked && !el("confirmed").checked) {
+      el("startStatus").textContent = "Tick the age or permission box, or choose under-16 safe mode.";
+    } else { keepSettings(); location.href = "/child"; }
   };
 
   renderCards();

@@ -234,3 +234,32 @@ def test_unreadable_page_gives_no_cards():
 def test_hindi_page_is_not_compared_word_by_word():
     card = cards.blank_card(1, "Why do plants need sunlight?")
     assert cards.on_the_page(card["question_literal"], ["पौधों को धूप क्यों चाहिए?"])
+
+
+@pytest.mark.parametrize("speech", [
+    "um, plants, plants need, um, sunlight", "plants plants need sunlight",
+    "uh green plants need sunlight",
+])
+def test_halting_start_with_question_words_is_left_alone(speech):
+    verdict = engine.classify(PLANTS, speech, final=True)
+    assert (verdict["state"], verdict["source"]) == (engine.THINKING, "stumble")
+
+
+@pytest.mark.parametrize("speech", [
+    "why do green plants need sunlight", "um why do plants need sunlight",
+    "green plants need sunlight",
+])
+def test_repeating_the_question_is_still_an_echo(speech):
+    assert engine.classify(PLANTS, speech)["state"] == engine.ECHOLALIA
+
+
+def test_answer_words_beat_the_echo_check():
+    verdict = engine.classify(PLANTS, "plants need sunlight to make food")
+    assert verdict["state"] == engine.ANSWER_REACHED
+
+
+def test_hesitation_that_wispr_removed_still_counts():
+    reply = TestClient(app).post("/api/turn", data={
+        "card": json.dumps(PLANTS), "final": "true", "cleaned": "Plants need sunlight.",
+        "browser_text": "um plants plants need um sunlight"}).json()
+    assert (reply["state"], reply["source"]) == ("THINKING", "stumble")

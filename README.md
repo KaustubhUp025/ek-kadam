@@ -18,20 +18,32 @@ Open <http://localhost:8080> in Chrome.
 1. **Try the demo.** A one-minute scripted run (simulated child speech, real decision engine):
    a thinking pause, drifting to cricket, echoing the question, asking for the answer, and a
    tap-only answer.
-2. **Load a sample, then Start child session.** Press *Start speaking* and talk. With
-   [Wispr Flow](https://wisprflow.ai), press its hands-free shortcut (Ctrl + Win + Space) to
-   start and again to finish; the pasted words end the turn.
-   The page's microphone can make Wispr think you are in a meeting. Turn off
-   *Settings → Notetaker → Meeting detection → Automatically detect any call*.
+2. **Load a sample, choose who will speak, then Start child session.** Adults trying voice with
+   no AI service: choose the 16+ mode and tick the confirmation. In the default mode, type or tap.
 3. **Say "answer bata do".** You get a hint, never the answer. Finish, then open the session
    sheet to copy the answers into a notebook.
+
+## Who speaks: two modes
+
+[Wispr Flow's terms](https://wisprflow.ai/terms-of-service) (19 August 2026) require users outside
+the US to be at least 16, so the app asks who is speaking.
+
+| Mode | Wispr Flow | Child's voice goes to | Without the AI service |
+|---|---|---|---|
+| **Under-16 safe mode** (default) | Grown-ups only, to read the school diary. Pastes are refused on the child screen | This app's own speech service (Whisper on our Cloud Run GPU) | Tap a picture or type |
+| **16+ or permitted** (needs a ticked confirmation) | The speaker answers with it | Wispr, plus our service or the browser's speech service | Chrome speech recognition |
+
+The app cannot switch Wispr off on the computer, so in safe mode quit Wispr before the child
+starts. In Wispr answer mode, press Ctrl + Win + Space to start and again to finish; the pasted
+words end the turn. The page's microphone can make Wispr think you are in a meeting: turn off
+*Settings → Notetaker → Meeting detection → Automatically detect any call*.
 
 ## How a turn is decided
 
 | State | When | What the child sees |
 |---|---|---|
 | Help request | asks for the answer | one more rung of hints |
-| Echo | repeats the question or a known phrase | picture choices, or a break |
+| Echo | repeats the question or a known phrase (a halting start that reuses its words is left alone) | picture choices, or a break |
 | Answer reached | an attempt is made, right or not | "Answer captured" |
 | Off-topic drift | talk unrelated to the card | a quiet pointer back to the question |
 | Thinking | silence or fillers | nothing changes |
@@ -41,8 +53,8 @@ only returns a state label.
 
 ## What needs the AI service
 
-Without it (the default above) the app uses its rules engine and Chrome's speech recognition,
-which sends audio to Google. Photo and PDF reading need the GPU service; pasted or dictated text
+Without it (the default above) the app uses its rules engine. Voice then works only in the
+16+ mode, through Chrome's speech recognition, which sends audio to Google. Photo and PDF reading need the GPU service; pasted or dictated text
 still becomes editable cards.
 
 The AI service is optional and private: Qwen 2.5 VL (7B) and faster-whisper `large-v3-turbo` on a
@@ -61,8 +73,11 @@ card.
 
 ## Privacy
 
-Answers are stored only in your browser. Wispr Flow and browser speech send audio to their
-makers' servers, so a parent should agree before a child uses them. The session sheet is a record
+Answers are stored only in your browser. In safe mode the child's audio goes to this app's own
+service on Google Cloud and is not saved by our code; Wispr Flow and browser speech send audio to
+their makers. A parent should agree before any child uses voice. This is a prototype: it has no
+verifiable parental consent step, which India's data protection law will require before a real
+launch. The session sheet is a record
 of how the child worked, not an assessment or diagnosis.
 
 ## Tests

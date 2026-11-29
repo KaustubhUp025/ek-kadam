@@ -11,9 +11,13 @@ const store = {
   remove(key) { try { localStorage.removeItem("ek." + key); } catch { /* ignore */ } },
 };
 
-const defaultSettings = { wispr: false, patience: 4, echoPhrases: [], code: "" };
+const defaultSettings = { speaker: "under16", confirmed: false, wispr: false, patience: 4,
+  echoPhrases: [], code: "" };
 const settings = () => ({ ...defaultSettings, ...store.get("settings", {}) });
 const saveSettings = (patch) => store.set("settings", { ...settings(), ...patch });
+// Wispr Flow's terms set a minimum age of 16 outside the US, so the child turn may use it (or
+// the browser's speech service) only after an adult has confirmed who is speaking.
+const thirdPartyVoiceAllowed = (s) => s.speaker === "older" && s.confirmed === true;
 
 async function api(path, options = {}) {
   const headers = { ...(options.headers || {}) };

@@ -107,6 +107,15 @@ def echo_overlap(card: dict, text: str) -> float:
     return sum(1 for t in said if t in asked) / len(said)
 
 
+def is_stumbling_start(card: dict, text: str) -> bool:
+    """Fillers or a doubled word, without the question's opening word ("why", "name"): a child
+    is probably building an answer out of the question's words. Wait; do not interrupt."""
+    said = tokens(text)
+    halting = any(t in FILLERS for t in said) or any(a == b for a, b in zip(said, said[1:]))
+    opening = tokens(card.get("question_literal", ""))[:1]
+    return halting and not set(opening) & set(said)
+
+
 def matched_phrase(text: str, echo_phrases: list[dict]) -> dict | None:
     for item in echo_phrases or []:
         if contains_phrase(text, item.get("phrase", "")):
@@ -151,6 +160,8 @@ def classify(card: dict, text: str, echo_phrases: list[dict] | None = None,
     if phrase:
         return result(ECHOLALIA, "parent_phrase", phrase.get("action", "choices"))
     if echo_overlap(card, text) >= ECHO_THRESHOLD and not adds_new_idea(card, text):
+        if is_stumbling_start(card, text):
+            return result(THINKING, "stumble")
         return result(ECHOLALIA, "question_repeat", "choices")
     if rubric_hits(card, text) and adds_new_idea(card, text):
         return result(ANSWER_REACHED, "rubric")

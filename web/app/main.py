@@ -154,6 +154,8 @@ async def turn(request: Request,
         if raw_verdict["state"] in {engine.HELP_REQUEST, engine.ECHOLALIA} \
                 and verdict["state"] != engine.ANSWER_REACHED:
             verdict = raw_verdict
+        elif raw_verdict["source"] == "stumble" and verdict["source"] == "question_repeat":
+            verdict = raw_verdict
 
     return {**verdict, "heard": heard, "heard_by": heard_by, "cleaned": cleaned,
             "answer": merged["text"], "diff": merged["diff"],

@@ -290,3 +290,32 @@ def test_hesitation_that_wispr_removed_still_counts():
         "card": json.dumps(PLANTS), "final": "true", "cleaned": "Plants need sunlight.",
         "browser_text": "um plants plants need um sunlight"}).json()
     assert (reply["state"], reply["source"]) == ("THINKING", "stumble")
+
+
+# Older learners and adults (any age): the NIOS Secondary sample deck.
+SPOON, RIGHTS, SHIRT = DECKS["nios-secondary"]
+
+
+@pytest.mark.parametrize("card,speech", [
+    (SPOON, "metal conducts heat from the tea"),
+    (SPOON, "kyunki steel dhatu garmi aage le jaata hai"),
+    (RIGHTS, "right to equality"),
+    (RIGHTS, "हमें शिक्षा का अधिकार है"),
+    (SHIRT, "450 rupees"),
+    (SHIRT, "I think 480"),
+])
+def test_adult_deck_keeps_attempts(card, speech):
+    assert engine.classify(card, speech, final=True)["state"] == engine.ANSWER_REACHED
+
+
+@pytest.mark.parametrize("card", [SPOON, RIGHTS, SHIRT])
+def test_adult_deck_never_answers_a_plea(card):
+    assert engine.classify(card, "answer bata do")["state"] == engine.HELP_REQUEST
+    assert engine.classify(card, "just tell me the answer", final=True)["state"] == engine.HELP_REQUEST
+
+
+def test_adult_deck_hints_keep_the_answer_back():
+    for card in (SPOON, RIGHTS, SHIRT):
+        leaks = [w for w in cards.leak_warnings(card) if w.startswith(("The example", "Highlights"))]
+        assert not leaks, card["question_literal"]
+        assert len(card["scaffolding_ladder"]["rung_3_narrow_choices"]) == 2

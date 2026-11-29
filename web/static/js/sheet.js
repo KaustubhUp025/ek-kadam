@@ -24,6 +24,17 @@ function summary() {
   return `Ek Kadam homework\n${rows.join("\n")}\n\n${totals()}`;
 }
 
+// The child ticks each answer once it is in the notebook.
+function copiedTick(e) {
+  const id = `${key}|${e.question}|${e.answer}`;
+  const box = make("input", { type: "checkbox", checked: store.get("copied", []).includes(id) });
+  box.addEventListener("change", () => {
+    const others = store.get("copied", []).filter((item) => item !== id);
+    store.set("copied", box.checked ? [...others, id] : others);
+  });
+  return make("label", { class: "copied noprint" }, box, "Copied into my notebook");
+}
+
 function begin() {
   if (!entries.length) {
     el("notebook").append(make("p", {}, "No answers yet. Start a session or try the demo."));
@@ -32,6 +43,7 @@ function begin() {
   entries.forEach((e, i) => {
     el("notebook").append(make("h2", {}, `${i + 1}. ${e.question}`));
     lines(e.answer || "—").forEach((line) => el("notebook").append(make("p", {}, line)));
+    if (e.answer) el("notebook").append(copiedTick(e));
   });
   el("totals").textContent = totals();
   const head = ["#", "Answered by", "Redirects", "Echoes", "Hint rungs", "Pauses", "Fillers heard", "Self-corrections"];
@@ -44,7 +56,8 @@ function begin() {
   entries.forEach((e, i) => {
     if (!e.cleaned || !e.heard) return;
     el("diffs").append(make("p", {}, make("b", {}, `${i + 1}. Heard: `), e.heard,
-      make("br", {}), make("b", {}, "Wispr: "), e.cleaned));
+      make("br", {}), make("b", {}, key === "demoSession" ? "Cleaned text (simulated): " : "Wispr: "),
+      e.cleaned, make("br", {}), make("b", {}, "Kept: "), e.answer));
   });
   if (!el("diffs").children.length) {
     el("diffs").append(make("p", { class: "muted" },
@@ -61,5 +74,5 @@ el("copy").onclick = async () => {
     el("copyStatus").textContent = summary();
   }
 };
-el("clear").onclick = () => { store.remove(key); location.reload(); };
+el("clear").onclick = () => { store.remove(key); store.remove("copied"); location.reload(); };
 begin();

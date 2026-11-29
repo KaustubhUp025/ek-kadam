@@ -79,6 +79,7 @@ function showChoices(labels) {
   }, make("span", { "aria-hidden": "true" }, make("img", { src: ICONS[choice.icon] || ICONS.star, alt: "" })),
     choice.label)));
   box.hidden = !shown.length;
+  el("pictures").hidden = shown.length > 0;   // nothing left to show
 }
 
 function showHint() {
@@ -103,6 +104,7 @@ function render() {
   el("anchor").hidden = true;
   el("keep").hidden = true;
   el("choices").hidden = true;
+  el("pictures").hidden = false;
   showHint();
   paste.clear();
   setListening(false);
@@ -135,7 +137,7 @@ async function checkAi() {
   el("start").classList.toggle("primary", isDemo || aiReady || browserVoice || config.wispr === true);
   el("engine").textContent = isDemo ? "" : aiReady ? "Listening with this app's speech service"
     : browserVoice ? "Listening with your browser's speech service (audio goes to the browser maker)"
-      : "Voice is not ready. Nothing you say is sent. Tap a picture or type.";
+      : "Voice is off, so nothing you say is sent. Tap a picture or type.";
 }
 
 function showTyping(open) {
@@ -198,14 +200,14 @@ function onPause(silent, heardSpeech) {
   }
 }
 
-async function check(final, reason, demoText) {
+async function check(final, reason, demoText, demoCleaned) {
   if (checking && reason !== "paste" && reason !== "done") return null;
   const mine = turnId;
   const body = new FormData();
   body.append("card", JSON.stringify(card()));
   body.append("echo_phrases", JSON.stringify(config.echoPhrases));
   body.append("final", final);
-  body.append("cleaned", demoText ? "" : dictation.value);
+  body.append("cleaned", demoText ? demoCleaned || "" : dictation.value);
   body.append("browser_text", demoText || listener?.text || "");
   const audio = listener?.blob();
   if (audio && aiReady) body.append("audio", audio, "turn.webm");

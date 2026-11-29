@@ -8,9 +8,10 @@ const SCENARIOS = [
   { label: "Parent’s known phrase", card: 1, heard: "chhota bheem time",
     phrases: [{ phrase: "chhota bheem", action: "break" }] },
   { label: "Answers in Hinglish", card: 0, heard: "plants ko sunlight chahiye khana banane ke liye", final: true },
-  { label: "Messy speech, Wispr cleanup", card: 0, final: true,
-    heard: "umm plants ko sun light chahiye matlab khana banane ke liye",
-    cleaned: "Plants ko sunlight chahiye khana banane ke liye." },
+  // Written by us: cleanup turns "sunlight" into "some light", and the card's keywords repair it.
+  { label: "Cleanup mishears a word", card: 0, final: true,
+    heard: "umm plants ko sunlight chahiye matlab khana banane ke liye",
+    cleaned: "Plants ko some light chahiye khana banane ke liye." },
 ];
 
 // In the engine's own order (web/app/engine.py, classify).
@@ -106,18 +107,26 @@ function showChild(card, result) {
   }
 }
 
-function words(id, text) {
+const plain = (w) => w.toLowerCase().replace(/[.,!?।]/g, "");
+
+function words(id, text, mark = () => "") {
   const node = el(id);
   node.textContent = "";
   if (!text) { node.textContent = "None"; return; }
-  text.split(/\s+/).forEach((w) => node.append(make("span", { class: "word" }, w)));
+  text.split(/\s+/).forEach((w) => node.append(make("span", { class: `word ${mark(plain(w))}` }, w)));
 }
 
 function showRecord(result) {
   el("record").hidden = false;
-  words("recHeard", result.heard);
-  words("recCleaned", result.cleaned);
-  words("recAnswer", result.answer);
+  // Colour only where the two transcripts disagreed (from the engine's own diff).
+  const set = (pick) => new Set(result.diff.flatMap((d) => pick(d).split(/\s+/).filter(Boolean).map(plain)));
+  const removed = set((d) => (d.op === "delete" ? d.heard : ""));
+  const heardDiffers = set((d) => (d.op === "replace" ? d.heard : ""));
+  const cleanedDiffers = set((d) => d.cleaned);
+  const kept = set((d) => (d.op === "replace" ? d.chosen : ""));
+  words("recHeard", result.heard, (w) => (removed.has(w) ? "dropped" : heardDiffers.has(w) ? "differs" : ""));
+  words("recCleaned", result.cleaned, (w) => (cleanedDiffers.has(w) ? "differs" : ""));
+  words("recAnswer", result.answer, (w) => (kept.has(w) ? "kept" : ""));
   el("recNote").textContent = result.diff.length
     ? "Where the two disagreed, the card’s keywords chose between them. No new word is ever added."
     : "No word in the record was added by the app.";
@@ -213,6 +222,7 @@ async function begin() {
     const button = make("button", { type: "button", "aria-pressed": "false" }, scenario.label);
     button.addEventListener("click", () => {
       press(button);
+      el("ownText").value = "";
       el("ownCard").value = scenario.card;
       run(cards[scenario.card], scenario);
     });

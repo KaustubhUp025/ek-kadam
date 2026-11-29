@@ -1,11 +1,12 @@
 // Scripted demo: the child's words are simulated text, every decision comes from
 // the same /api/turn engine the live screen uses. No microphone needed.
 const DEMO_STEPS = [
-  { note: "The child pauses to think. The app waits.", say: "umm… uh", final: false },
+  { note: "The child pauses to think. The app waits.", say: "umm… uh", final: false, pause: true },
   { note: "Attention drifts. A quiet line brings them back.",
     say: "mujhe cricket bahut pasand hai Virat Kohli six maarta hai", final: false },
-  { note: "Their own answer, in Hinglish. Captured.",
-    say: "plants ko sunlight chahiye khana banane ke liye", final: true },
+  { note: "Their own answer. The simulated cleanup mishears one word; the card repairs it.",
+    say: "plants ko sunlight chahiye khana banane ke liye", final: true,
+    cleaned: "Plants ko some light chahiye khana banane ke liye." },
   { next: true },
   { note: "Echoing the question is not an error. Pictures appear.",
     say: "save water at home", final: false },
@@ -40,7 +41,8 @@ async function runDemo() {
       speech.textContent += `${word} `;
       await wait(220);
     }
-    await check(step.final, "pause", step.say);
+    if (step.pause) entry().pauses += 1;
+    await check(step.final, "pause", step.say, step.cleaned);
     await wait(2800);
   }
 }

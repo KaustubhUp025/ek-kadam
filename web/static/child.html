@@ -24,8 +24,13 @@
     <span><span id="stepLabel"></span> · <span id="subject"></span></span>
     <div class="row toggles">
       <button type="button" id="mute" aria-pressed="false">Mute voice</button>
-      <button type="button" id="slower" aria-pressed="false">Slower</button>
-      <button type="button" id="still" aria-pressed="false">Freeze motion</button>
+      <details class="comfort">
+        <summary>Comfort</summary>
+        <div class="row">
+          <button type="button" id="slower" aria-pressed="false">Slower</button>
+          <button type="button" id="still" aria-pressed="false">Freeze motion</button>
+        </div>
+      </details>
     </div>
   </div>
 
@@ -43,7 +48,7 @@
       <button type="button" class="primary mic speak" id="start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Start speaking</button>
       <button type="button" class="primary mic speak" id="done" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l5 5L20 7"/></svg>I'm done</button>
       <button type="button" id="pictures"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4ZM4 16l5-5 4 4 3-3 4 4M15.5 9h.01"/></svg>Show pictures</button>
-      <button type="button" id="keep" hidden>Keep what I said</button>
+      <button type="button" id="keep" hidden>That was my answer</button>
       <button type="button" id="without" hidden>Continue without Wispr</button>
       <button type="button" id="typeToggle" aria-expanded="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v10H3ZM7 11h.01M11 11h.01M15 11h.01M8 14h8"/></svg>Type instead</button>
     </div>

@@ -17,7 +17,7 @@ html { scroll-behavior: smooth; }
 .chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .speak-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
 .speak-row select { width: auto; }
-.speak-row .muted { flex: 1 1 100%; }
+.speak-row .muted { flex: 1 1 180px; font-size: .84rem; line-height: 1.35; }
 #scenarios { scroll-margin-top: 12px; }
 .verdict-line { background: var(--ink); color: #fff; border-radius: var(--r-s); padding: 8px 14px; font-weight: 700; }
 .own-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
@@ -28,11 +28,12 @@ html { scroll-behavior: smooth; }
 .lab > * { min-width: 0; }
 .screen h3 { margin-top: 14px; }
 .said { margin: 0 0 8px; font-style: italic; color: var(--soft-ink); }
-.screen .panel { min-height: 250px; margin-top: 0; }
+.screen .panel { min-height: 220px; margin-top: 0; padding-block: 14px; }
+.screen .heard { font-size: 1.05rem; padding: 6px 12px; }
 .screen .question { font-size: 1.4rem; }
 .screen .anchor, #childView .note { font-size: 1.12rem; }
-.screen .choices button { font-size: 1rem; padding: 12px 8px; cursor: default; }
-.screen .choices button img { width: 56px; height: 56px; }
+.screen .choices button { flex-direction: row; font-size: .95rem; padding: 8px 10px; border-radius: var(--r-s); cursor: default; }
+.screen .choices button img { width: 34px; height: 34px; }
 .screen .choices { grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); }
 .answer { font: 600 1.5rem/1.4 var(--display); }
 .promise { font-size: .92rem; border-left: 4px solid var(--pond); padding-left: 12px; }
@@ -56,6 +57,9 @@ html { scroll-behavior: smooth; }
 .record dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 8px 0; }
 .record dt { color: var(--soft-ink); }
 .record dd { margin: 0; overflow-wrap: anywhere; }
+.record .word.dropped { background: transparent; text-decoration: line-through; color: var(--soft-ink); }
+.record .word.differs { background: var(--gold-soft); box-shadow: inset 0 -3px 0 var(--gold); }
+.record .word.kept { background: var(--pond); color: #fff; }
 .word { display: inline-block; margin: 0 4px 4px 0; padding: 1px 8px; border-radius: 8px; background: var(--pond-soft); }
 
 .why { margin-top: 52px; }
@@ -68,6 +72,8 @@ html { scroll-behavior: smooth; }
 .tile.dark p { max-width: 68ch; font-size: 1.1rem; }
 
 @media (max-width: 860px) {
+  #scenarios { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+  #scenarios button { flex: none; }
   .hero, .lab { grid-template-columns: minmax(0, 1fr); }
   .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tile.wide, .tile.dark { grid-column: span 2; }

@@ -21,6 +21,8 @@ Open <http://localhost:8080> in Chrome.
 2. **Load a sample, then Start child session.** Press *Start speaking* and talk. With
    [Wispr Flow](https://wisprflow.ai), press its hands-free shortcut (Ctrl + Win + Space) to
    start and again to finish; the pasted words end the turn.
+   The page's microphone can make Wispr think you are in a meeting. Turn off
+   *Settings → Notetaker → Meeting detection → Automatically detect any call*.
 3. **Say "answer bata do".** You get a hint, never the answer. Finish, then open the session
    sheet to copy the answers into a notebook.
 

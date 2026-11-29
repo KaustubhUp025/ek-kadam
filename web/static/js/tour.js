@@ -96,7 +96,8 @@ async function startTour() {
   el("tourBar").hidden = false;
   document.body.classList.add("touring");
   resetLab(cards[0]);
-  el("try").scrollIntoView({ block: "start" });
+  // On a phone the tour bar covers the lower half, so start at the learner's card.
+  (innerWidth < 860 ? document.querySelector(".screen .question-card") : el("try")).scrollIntoView({ block: "start" });
   el("tourStep").textContent = "Start";
   await tourSay(mine, "narrator", script.intro, "Narrator");
 
@@ -115,7 +116,7 @@ async function startTour() {
     }
     railStep(moment.step || 2);
     await tourSay(mine, "narrator", moment.before, "Narrator");
-    await tourSay(mine, "child", moment.heard, "Child (simulated)");
+    await tourSay(mine, "child", moment.heard, "Learner (simulated)");
     if (!alive()) return;
     const result = await run(card, { ...moment, silent: true });
     if (!result) {

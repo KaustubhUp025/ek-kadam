@@ -140,7 +140,7 @@ function voiceNote() {
   }
   el("voiceNote").textContent = el("browserSpeech").checked
     ? `${why} Until it is ready, Chrome's speech service is used (audio goes to Google).`
-    : `${why} The child cannot speak yet.`;
+    : `${why} The learner cannot speak yet.`;
 }
 
 async function showStatus() {
@@ -191,7 +191,7 @@ async function begin() {
   watchForPaste(el("wisprTest"), () => {
     if (!thirdPartyVoiceAllowed(settings())) {
       el("wisprResult").textContent =
-        "✓ Wispr works for you. In under-16 safe mode, quit Wispr before your child starts.";
+        "✓ Wispr works for you. In under-16 safe mode, quit Wispr before the learner starts.";
       return;
     }
     el("wisprResult").textContent = "✓ Text arrived. Wispr answer mode is on.";
@@ -225,7 +225,7 @@ async function begin() {
       el("startStatus").textContent = "Tick the age or permission box, or choose under-16 safe mode.";
     } else if (!voiceReady() && !silentOk) {
       silentOk = true;
-      el("startStatus").textContent = "The child will not be able to speak yet (see the note above)."
+      el("startStatus").textContent = "The learner will not be able to speak yet (see the note above)."
         + " Press Start again to go on with tapping and typing only.";
     } else {
       const accepted = silentOk;

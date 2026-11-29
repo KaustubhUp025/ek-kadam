@@ -80,7 +80,7 @@ function showChoices(labels) {
   shown.forEach((choice) => box.append(make("button", {
     type: "button", onmousedown: (e) => e.preventDefault(),
     onclick: () => capture(choice.label, "tap"),
-  }, make("span", { "aria-hidden": "true" }, make("img", { src: ICONS[choice.icon] || ICONS.star, alt: "" })),
+  }, choice.icon ? make("span", { "aria-hidden": "true" }, make("img", { src: ICONS[choice.icon] || ICONS.star, alt: "" })) : null,
     choice.label)));
   box.hidden = !shown.length;
   el("pictures").hidden = shown.length > 0;   // nothing left to show
@@ -205,7 +205,14 @@ async function startTurn() {
   say(config.wispr ? `Your turn. Press ${shortcutName()}, talk, press it again.`
     : "Your turn. Take your time.");
   listener = new Listener({ useBrowserSpeech: !aiReady && browserVoice, onPause, onError: say });
-  await listener.start();
+  if (!(await listener.start())) {
+    if (mine !== turnId) return;
+    endListening();
+    showTyping(true);
+    el("start").classList.remove("primary");
+    el("engine").textContent = "The microphone is not available, so nothing is sent. Tap a picture or type.";
+    return;
+  }
   focusDictation();
 }
 
@@ -275,7 +282,7 @@ function apply(result, final, reason) {
     notes.helps += 1;
     notes.rung = Math.min(3, notes.rung + 1);
     showHint();
-    say("You can do it. Here is a small step.");
+    say("Here is a smaller step.");
     freshSegment();
     speak(el("hint").textContent);
   } else if (result.state === "ECHOLALIA") {

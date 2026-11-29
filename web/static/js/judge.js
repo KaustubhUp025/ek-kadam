@@ -17,9 +17,9 @@ const SCENARIOS = [
 // In the engine's own order (web/app/engine.py, classify).
 const STAGES = [
   { id: "words", ask: "Has anything been said yet?", detail: (f) => `${f.content_words} meaningful words` },
-  { id: "help", ask: "Is the child asking for the answer?", detail: () => "English, Hinglish and Hindi phrasings" },
+  { id: "help", ask: "Is the learner asking for the answer?", detail: () => "English, Hinglish and Hindi phrasings" },
   { id: "phrase", ask: "A parent’s phrase, or “stop” or “nahi”?",
-    detail: (f) => (f.parent_phrase ? `Matched “${f.parent_phrase}”` : "Phrases this child repeats, and bare refusals") },
+    detail: (f) => (f.parent_phrase ? `Matched “${f.parent_phrase}”` : "Phrases this learner repeats, and bare refusals") },
   { id: "echo", ask: "Are they repeating the question?",
     detail: (f) => `${Math.round(f.echo_overlap * 100)}% of the words are the question’s; the limit is ${Math.round(f.echo_threshold * 100)}%` },
   { id: "idea", ask: "Is there an idea of their own?",
@@ -53,7 +53,8 @@ function showPath(found) {
     const verdict = status === "fired"
       ? (found.source === "refusal" ? (found.action === "break" ? "Wants to stop: open the break screen."
           : "A no: offer pictures. Nothing is kept as an answer.")
-        : found.state === "ECHOLALIA" && found.action === "break" ? "Echo: open the break screen."
+        : found.state === "ECHOLALIA" && found.action === "break"
+          ? (STAGES[fired].id === "phrase" ? "Known phrase: open the break screen." : "Echo: open the break screen.")
           : VERDICTS[found.state]) : null;
     path.append(make("li", { class: status, style: `--i: ${i}` },
       make("b", {}, stage.ask),
@@ -81,7 +82,7 @@ function choices(card, labels) {
       el("childView").replaceChildren(make("h3", {}, "Answer captured"),
         make("p", { class: "answer" }, c.label), make("p", { class: "muted" }, "One tap is a complete answer."));
       if (el("sound").checked) Voice.play("Answer captured.");
-    } }, make("img", { src: ICONS[c.icon] || ICONS.star, alt: "" }), c.label)));
+    } }, c.icon ? make("img", { src: ICONS[c.icon] || ICONS.star, alt: "" }) : null, c.label)));
 }
 
 // What the app says aloud for a result, or null when the right thing is silence.
@@ -114,12 +115,12 @@ function showChild(card, result) {
   if (!result) return;
   if (result.heard) add(make("p", { class: "heard" }, `I heard: ${result.heard}`));
   if (result.state === "HELP_REQUEST") {
-    add(make("p", {}, "You can do it. Here is a small step."),
+    add(make("p", {}, "Here is a smaller step."),
       make("p", { class: "note" }, rung === 1 ? "I can't tell the answer. Look at the coloured words."
         : ladder.rung_2_similar_example || "Read the question once more, slowly."));
     if (rung >= 3) add(choices(card, ladder.rung_3_narrow_choices));
     add(make("p", { class: "muted" }, rung < 3 ? `Hint step ${rung} of 3. Ask again to see the next.`
-      : "Hint step 3 of 3. Two choices, the child still decides."));
+      : "Hint step 3 of 3. Two choices, the learner still decides."));
   } else if (result.state === "ECHOLALIA") {
     if (result.action === "break") add(make("p", { class: "answer" }, "Break time. There is no hurry."));
     else add(make("p", {}, replyLine(card, result)), choices(card));
@@ -127,7 +128,7 @@ function showChild(card, result) {
     add(make("p", { class: "note anchor" }, `Nice thought! Let's come back to: ${card.question_literal}`));
   } else if (result.state === "ANSWER_REACHED") {
     add(make("h3", {}, "Answer captured"), make("p", { class: "answer" }, result.answer),
-      make("p", { class: "muted" }, "Their words, not marked right or wrong. The child can say it again."));
+      make("p", { class: "muted" }, "Their words, not marked right or wrong. They can say it again."));
   } else {
     add(make("p", { class: "muted" }, result.source === "stumble" ? "Take your time."
       : "Nothing changes. The app keeps waiting."));
@@ -173,7 +174,7 @@ async function send(url, options) {
 // Before a card's first turn: its question, no result, no path.
 function resetLab(card) {
   request += 1;
-  el("said").textContent = "Waiting for the child.";
+  el("said").textContent = "Waiting for the learner.";
   showChild(card);
   showPath(null);
   el("record").hidden = true;
@@ -221,7 +222,9 @@ async function run(card, { heard, cleaned = "", final = false, phrases = [], spo
     showRecord(result);
     el("verdictLine").textContent = el("path").querySelector(".verdict")?.textContent || "";
     el("verdictLine").hidden = !el("verdictLine").textContent;
-    el("scenarios").scrollIntoView({ block: "start" });   // keep cause and effect on one screen
+    // Keep cause and effect on one screen; on a phone during the tour, show the learner's card.
+    const narrowTour = document.body.classList.contains("touring") && innerWidth < 860;
+    (narrowTour ? document.querySelector(".screen .question-card") : el("scenarios")).scrollIntoView({ block: "start" });
     return result;
   } catch (error) {
     if (mine !== request) return;

@@ -40,6 +40,7 @@ class Listener {
   // Stop taking words in while the app speaks. reset() starts listening again.
   hold() {
     this.held = true;
+    window.dispatchEvent(new CustomEvent("ek:level", { detail: { level: 0, speaking: false } }));
     if (this.recorder?.state === "recording") this.recorder.stop();
     const old = this.recognition;
     this.recognition = null;

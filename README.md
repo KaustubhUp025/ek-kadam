@@ -1,6 +1,6 @@
 # Ek Kadam (one step)
 
-A voice-first homework co-pilot for autistic children doing Indian school homework.
+A voice-first homework helper for autistic learners of any age doing Indian school homework.
 It helps a child start, stay with and finish **their own** answer. It never supplies the answer.
 
 Built for the Scaler × Wispr Flow hackathon, "India Runs on Voice", theme: Inclusive education.
@@ -96,8 +96,7 @@ of how the child worked, not an assessment or diagnosis.
 
 - Fonts: Lexend, Atkinson Hyperlegible, Baloo 2 and Noto Sans Devanagari, all under the SIL Open
   Font License (see `web/static/assets/fonts/README.txt`).
-- The pond illustration (`web/static/assets/art/pond.webp`) was made for this project with an AI
-  image model. Icons and picture cards are drawn in this project's own SVG.
+- Icons and picture cards are drawn in this project's own SVG.
 - Design rules and the research behind them: `DESIGN.md`.
 
 ## Tests

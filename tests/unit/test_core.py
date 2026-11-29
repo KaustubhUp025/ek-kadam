@@ -18,6 +18,8 @@ MANGO = DECKS["class4-maths"][0]
     "what should I write", "mujhe batao kya likhun", "क्या लिखूँ",
     "show me the answer", "I want the answer", "tum likh do", "write it for me",
     "mujhe nahi aata", "मुझे नहीं आता", "I don't understand",
+    "just tell me", "explain it to me", "you tell me", "I'm stuck", "I am stuck",
+    "I give up, what is it", "just tell me the number",
 ])
 def test_help_requests(speech):
     assert engine.classify(PLANTS, speech)["state"] == engine.HELP_REQUEST
@@ -319,3 +321,9 @@ def test_adult_deck_hints_keep_the_answer_back():
         leaks = [w for w in cards.leak_warnings(card) if w.startswith(("The example", "Highlights"))]
         assert not leaks, card["question_literal"]
         assert len(card["scaffolding_ladder"]["rung_3_narrow_choices"]) == 2
+
+
+@pytest.mark.parametrize("speech", ["I can't do this", "I give up", "skip", "next question"])
+def test_giving_up_is_never_kept_as_an_answer(speech):
+    result = engine.classify(SPOON, speech, final=True)
+    assert result["state"] != engine.ANSWER_REACHED

@@ -36,6 +36,10 @@ HELP_PATTERNS = [
     r"\b(bata|batao|btao)\s*(do|na|dijiye)\b",
     r"\b(tell|give)\s+(me\s+)?(the\s+)?answer\b",
     r"^\s*tell me\b",
+    r"\b(just|you|please|pls|plz|bas)\s+tell\s+me\b",
+    r"\bexplain\s+(it|this)\b",
+    r"\bi\s*('?m|\s+am)\s+stuck\b",
+    r"\bwhat\s+is\s+it\s*\??\s*$",
     r"\bwhat\s+is\s+the\s+answer\b",
     r"\banswer\s+kya\b",
     r"\b(say|speak|read\s+out)\s+(me\s+)?(the\s+)?answer\b",
@@ -70,7 +74,11 @@ STOPPING = {"stop", "stop it", "no more", "i don't want to", "i don't want to do
 REFUSING = {"no", "nahi", "nahin", "nahi nahi", "mujhe nahi karna", "nahi karna",
             "mujhe homework nahi karna", "nahi karunga", "nahi karungi", "main nahi karunga",
             "main nahi karungi", "नहीं करूंगा", "नहीं करूंगी", "नहीं",
-            "नहीं करना", "मुझे नहीं करना"}
+            "नहीं करना", "मुझे नहीं करना",
+            # Giving up or asking to move on: offer pictures or a break, never keep it.
+            "i can't do this", "i cant do this", "i can not do this", "i cannot do this",
+            "i give up", "skip", "skip it", "skip this", "next", "next question",
+            "mujhse nahi hoga", "main nahi kar sakta", "main nahi kar sakti"}
 
 NUMBER_WORDS = {
     "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",

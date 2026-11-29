@@ -1,0 +1,74 @@
+/* Judge view only. The one bold element is the decision path of stepping stones. */
+html { scroll-behavior: smooth; }
+.judge main { max-width: 1120px; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  max-width: 1120px; margin: 0 auto; padding: 16px; }
+.top nav { gap: 20px; }
+
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 32px; align-items: center; margin: 12px 0 44px; }
+.hero h1 { font-size: clamp(2.2rem, 4.6vw, 3.5rem); line-height: 1.12; margin: 0 0 14px; }
+.hero-art { width: 100%; height: auto; border-radius: var(--r-l); }
+.big { font-size: 1.1rem; font-weight: 700; padding: 13px 22px; border-radius: 999px; }
+
+#try { scroll-margin-top: 12px; }
+#try > h2, .why > h2 { font-size: 1.9rem; font-weight: 800; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.chips button { border-radius: 999px; font-weight: 700; }
+.chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.own-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.own-row select { flex: 1 1 220px; width: auto; min-width: 0; }
+.own-row input[type=text] { flex: 3 1 280px; width: auto; min-width: 0; }
+
+.lab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin-top: 26px; align-items: start; }
+.screen { position: sticky; top: 12px; }
+.said { min-height: 3.2em; font-style: italic; color: var(--soft-ink); }
+.screen .panel { min-height: 300px; }
+.screen .question { font-size: 1.6rem; }
+.screen .anchor, #childView .note { font-size: 1.12rem; }
+.screen .choices button { font-size: 1rem; padding: 12px 8px; cursor: default; }
+.screen .choices button img { width: 56px; height: 56px; }
+.screen .choices { grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); }
+.answer { font: 600 1.5rem/1.4 var(--display); }
+.promise { font-size: .92rem; border-left: 4px solid var(--pond); padding-left: 12px; }
+
+/* The path: one stone per rule, joined by a dotted line of water. */
+.path { list-style: none; margin: 14px 0; padding: 0; }
+.path li { position: relative; padding: 0 0 18px 62px; min-height: 58px; }
+.path li::before { content: ""; position: absolute; left: 4px; top: 4px; width: 40px; height: 28px;
+  border-radius: 50%; background: var(--stone); box-shadow: 0 5px 0 rgb(31 51 64 / .18);
+  transition: background-color .25s, transform .25s; }
+.path li:not(:last-child)::after { content: ""; position: absolute; left: 23px; top: 40px; bottom: 2px;
+  border-left: 3px dotted var(--pond); opacity: .45; }
+.path b { display: block; font: 600 1.08rem/1.3 var(--display); }
+.path small { display: block; color: var(--soft-ink); font-size: .9rem; }
+.path li.passed::before { background: var(--pond); }
+.path li.skipped { opacity: .45; }
+.path li.fired::before { background: var(--gold); outline: 3px solid var(--ink); outline-offset: 2px; transform: scale(1.18); }
+.path li.fired .verdict { display: inline-block; margin-top: 6px; background: var(--ink); color: #fff;
+  border-radius: var(--r-s); padding: 5px 12px; font-weight: 700; }
+
+.record dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 8px 0; }
+.record dt { color: var(--soft-ink); }
+.record dd { margin: 0; overflow-wrap: anywhere; }
+.word { display: inline-block; margin: 0 4px 4px 0; padding: 1px 8px; border-radius: 8px; background: var(--pond-soft); }
+
+.why { margin-top: 52px; }
+.bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.tile { background: var(--page); border: 1px solid var(--line); border-radius: var(--r-l); padding: 20px; }
+.tile img { width: 52px; height: 52px; }
+.tile.wide { grid-column: span 2; }
+.tile.dark { grid-column: span 4; background: var(--ink); border-color: var(--ink); color: #fff; padding: 30px; }
+.tile.dark h3 { font-size: 1.8rem; }
+.tile.dark p { max-width: 68ch; font-size: 1.1rem; }
+
+@media (max-width: 860px) {
+  .hero, .lab { grid-template-columns: minmax(0, 1fr); }
+  .screen { position: static; }
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile.wide, .tile.dark { grid-column: span 2; }
+}
+@media (max-width: 480px) {
+  .bento { grid-template-columns: minmax(0, 1fr); }
+  .tile.wide, .tile.dark { grid-column: auto; }
+  .record dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}

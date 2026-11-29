@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, TypeAdapter
 
-from . import brain_client, cards, engine, guard, ingest, merger
+from . import brain_client, cards, engine, explain, guard, ingest, merger
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 app = FastAPI(title="Ek Kadam", docs_url=None, redoc_url=None)
@@ -163,4 +163,5 @@ async def turn(request: Request,
             "self_corrections": merged["self_corrections"]}
 
 
+app.include_router(explain.router(_client))   # judge view
 app.mount("/static", StaticFiles(directory=STATIC), name="static")

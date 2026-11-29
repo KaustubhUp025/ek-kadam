@@ -20,19 +20,21 @@
 
 <main>
   <section class="hero">
-    <div>
+    <div class="hero-copy">
       <h1>It helps your child answer. It will not answer for them.</h1>
       <p class="lead">Ek Kadam (“one step”) is a voice homework co-pilot for autistic children doing
         Indian school homework. A child talks; the app waits, brings them back, offers a smaller
         step, and writes down <b>their own</b> words.</p>
       <p class="row">
-        <a class="button primary big" href="#try">Try to make it answer</a>
+        <a class="button go big" href="#try">Try to make it answer</a>
         <a class="button big" href="/child?demo">Watch a 1-minute session</a>
       </p>
-      <p class="muted">No microphone, keys or sign-up needed. You can speak if you like.</p>
+      <p class="hero-note">No microphone, keys or sign-up needed. You can speak if you like.</p>
     </div>
-    <img class="hero-art" src="/static/assets/art/pond.webp" width="1200" height="699"
-      alt="Illustration: a child with a notebook talks beside a parent on a rock, with stepping stones across a pond">
+    <div class="pond hero-pond" data-pond="welcome">
+      <img class="pond-still" src="/static/assets/art/pond.webp" width="1200" height="699" alt="">
+      <button type="button" class="pond-pause" hidden>Pause motion</button>
+    </div>
   </section>
 
   <section id="try" aria-labelledby="tryTitle">
@@ -51,7 +53,7 @@
         <p class="verdict-line" id="verdictLine" role="status" hidden></p>
         <h3>What the child sees</h3>
         <p class="said" id="said">Pick a button above.</p>
-        <div class="panel ruled" aria-live="polite">
+        <div class="panel question-card" aria-live="polite">
           <p class="question" id="childQuestion"></p>
           <div id="childView"></div>
         </div>
@@ -66,9 +68,12 @@
           </div>
         </form>
       </div>
-      <div>
+      <div class="decided">
         <h3>How it decided</h3>
         <p class="muted">Rules are checked from top to bottom. The first match wins.</p>
+        <div class="pond path-pond" data-pond="path">
+          <button type="button" class="pond-pause" hidden>Pause motion</button>
+        </div>
         <ol class="path" id="path"></ol>
       </div>
     </div>
@@ -86,35 +91,33 @@
 
   <section class="why">
     <h2>Why not ask a general assistant?</h2>
-    <div class="bento">
-      <article class="tile wide dark">
-        <h3>A general assistant is built to answer.</h3>
-        <p>Homework help that hands over the answer finishes the page and skips the child. Here the
-          judging step can only return a label such as “repeating” or “asking for help”. It has no
-          way to write a sentence to the child.</p>
-      </article>
-      <article class="tile">
-        <img src="/static/assets/pictures/moon.svg" alt="">
-        <h3>Silence is fine</h3>
-        <p>No countdowns, streaks or buzzers. The app waits a few seconds, set by the parent, before it looks at what was said.</p>
-      </article>
-      <article class="tile">
-        <img src="/static/assets/pictures/cloud.svg" alt="">
-        <h3>Echoes are not errors</h3>
-        <p>Repeating the question brings picture choices, not “try again”.</p>
-      </article>
-      <article class="tile">
-        <img src="/static/assets/pictures/star.svg" alt="">
-        <h3>Voice is never required</h3>
-        <p>A tap or typed words are a complete answer.</p>
-      </article>
-      <article class="tile">
-        <img src="/static/assets/pictures/book.svg" alt="">
-        <h3>Only approved cards are used</h3>
-        <p>Hints are three small steps; the parent can edit the last two. The final step narrows to two
-          choices, one of them right. The sample cards arrive already approved.</p>
-      </article>
-      <article class="tile wide">
+    <div class="statement">
+      <h3>A general assistant is built to answer.</h3>
+      <p>Homework help that hands over the answer finishes the page and skips the child. Here the
+        judging step can only return a label such as “repeating” or “asking for help”. It has no
+        way to write a sentence to the child.</p>
+    </div>
+    <div class="together">
+      <img src="/static/assets/art/pond.webp" width="1200" height="699" loading="lazy"
+        alt="Illustration: a child with a notebook talks beside a parent on a rock, with stepping stones across a pond">
+      <ul class="trail">
+        <li><img src="/static/assets/pictures/moon.svg" alt="">
+          <h3>Silence is fine</h3>
+          <p>No countdowns, streaks or buzzers. The app waits a few seconds, set by the parent, before it looks at what was said.</p></li>
+        <li><img src="/static/assets/pictures/cloud.svg" alt="">
+          <h3>Echoes are not errors</h3>
+          <p>Repeating the question brings picture choices, not “try again”.</p></li>
+        <li><img src="/static/assets/pictures/star.svg" alt="">
+          <h3>Voice is never required</h3>
+          <p>A tap or typed words are a complete answer.</p></li>
+        <li><img src="/static/assets/pictures/book.svg" alt="">
+          <h3>Only approved cards are used</h3>
+          <p>Hints are three small steps; the parent can edit the last two. The final step narrows to two
+            choices, one of them right. The sample cards arrive already approved.</p></li>
+      </ul>
+    </div>
+    <div class="facts">
+      <article class="panel">
         <h3>Who is speaking decides who hears it</h3>
         <div class="scroll"><table>
           <tr><th></th><th>Under-16 safe mode (default)</th><th>16+ or permitted</th></tr>
@@ -123,7 +126,7 @@
         </table></div>
         <p class="muted">Wispr Flow’s terms require users outside the US to be at least 16.</p>
       </article>
-      <article class="tile wide">
+      <article class="limits">
         <h3>Testing status and limits</h3>
         <p>64 automated tests pass. Speech to text and answer judging were tried with computer-generated
           voices. Real Wispr Flow use on this page has not been verified.</p>
@@ -136,5 +139,6 @@
 
 <script src="/static/js/state.js"></script>
 <script src="/static/js/judge.js"></script>
+<script type="module" src="/static/js/pond.js"></script>
 </body>
 </html>

@@ -1,85 +1,145 @@
-/* Judge view only. The one bold element is the decision path of stepping stones. */
+/* Judge page (showcase tier). The authored moment: a light walks the stones to the rule
+   that decided. Values come from tokens.css. */
 html { scroll-behavior: smooth; }
-.judge main { max-width: 1120px; }
-.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-  max-width: 1120px; margin: 0 auto; padding: 16px; }
-.top nav { gap: 20px; }
+.judge main { max-width: var(--page-wide); }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3);
+  max-width: var(--page-wide); margin: 0 auto; padding: var(--space-3) var(--space-4); }
+.top nav { gap: var(--space-5); }
+.top nav a { font-weight: 700; text-decoration: none; }
+.top nav a:hover { text-decoration: underline; }
 
-.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 32px; align-items: center; margin: 12px 0 44px; }
-.hero h1 { font-size: clamp(2.2rem, 4.6vw, 3.5rem); line-height: 1.12; margin: 0 0 14px; }
-.hero-art { width: 100%; height: auto; border-radius: var(--r-l); }
-.big { font-size: 1.1rem; font-weight: 700; padding: 13px 22px; border-radius: 999px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); background: var(--water-900);
+  color: var(--on-water); border-radius: var(--radius-l); overflow: hidden; box-shadow: var(--shadow-2);
+  margin: 0 0 var(--space-7); }
+.hero-copy { position: relative; z-index: 1; align-self: center; padding: var(--space-7) var(--space-4) var(--space-7) var(--space-7); }
+.hero h1 { font-size: clamp(2.1rem, 3.6vw, 3.1rem); line-height: 1.08; margin: 0 0 var(--space-4); letter-spacing: -.01em; }
+.hero .lead { color: var(--on-water-soft); }
+.hero .row { margin-top: var(--space-5); }
+.hero-note { color: var(--on-water-soft); font-size: var(--text-s); }
+.hero-pond { min-height: 480px; }
+.hero-pond canvas { mask-image: linear-gradient(90deg, transparent, #000 22%); }
+.pond-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 28% center; }
+.ready > .pond-still { display: none; }
+.big { font-size: 1.1rem; padding: 13px 24px; }
+.button.go { background: var(--marigold-500); border-color: var(--marigold-500); color: var(--ink);
+  box-shadow: var(--edge) var(--marigold-600), var(--shadow-1); }
+.hero .button:not(.go) { border-color: var(--surface); box-shadow: var(--edge) var(--water-500); }
 
-#try { scroll-margin-top: 12px; }
-#try > h2, .why > h2 { font-size: 1.9rem; font-weight: 800; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
-.chips button { border-radius: 999px; font-weight: 700; font-size: .92rem; min-height: 40px; padding: 5px 13px; }
-.chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
-.speak-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
-.speak-row select { width: auto; }
-.speak-row .muted { flex: 1 1 180px; font-size: .84rem; line-height: 1.35; }
-#scenarios { scroll-margin-top: 12px; }
-.verdict-line { background: var(--ink); color: #fff; border-radius: var(--r-s); padding: 8px 14px; font-weight: 700; }
-.own-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
-.own-row select { flex: 1 1 100%; width: auto; min-width: 0; }
-.own-row input[type=text] { flex: 1 1 200px; width: auto; min-width: 0; }
-
-.lab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin-top: 14px; align-items: start; }
+#try { scroll-margin-top: var(--space-3); }
+#try > h2, .why > h2 { font-size: var(--text-2xl); }
+.lab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5);
+  margin-top: var(--space-4); align-items: start; }
 .lab > * { min-width: 0; }
-.screen h3 { margin-top: 14px; }
-.said { margin: 0 0 8px; font-style: italic; color: var(--soft-ink); }
-.screen .panel { min-height: 220px; margin-top: 0; padding-block: 14px; }
+.screen, .decided { background: var(--surface); border-radius: var(--radius-l); padding: var(--space-5);
+  box-shadow: var(--shadow-1); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-2); margin: 0 0 var(--space-4); }
+.chips button { font-size: .92rem; min-height: 40px; padding: 5px 13px; }
+.chips button[aria-pressed="true"] { background: var(--water-900); border-color: var(--water-900); color: var(--on-water);
+  box-shadow: 0 1px 0 var(--water-950); }
+.speak-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: 0 0 var(--space-3); }
+.speak-row select { width: auto; }
+.speak-row .muted { flex: 1 1 180px; line-height: 1.35; }
+#scenarios { scroll-margin-top: var(--space-3); }
+.verdict-line { background: var(--water-900); color: var(--on-water); border-radius: var(--radius-s); padding: 10px 14px;
+  font-weight: 700; animation: surface var(--dur-3) var(--ease-out); }
+.screen h3 { margin-top: var(--space-4); }
+.said { margin: 0 0 var(--space-2); color: var(--ink-soft); }
+.screen .panel { min-height: 220px; margin-top: 0; padding: var(--space-4); background: var(--water-50); box-shadow: none; }
 .screen .heard { font-size: 1.05rem; padding: 6px 12px; }
 .screen .question { font-size: 1.4rem; }
 .screen .anchor, #childView .note { font-size: 1.12rem; }
-.screen .choices button { flex-direction: row; font-size: .95rem; padding: 8px 10px; border-radius: var(--r-s); cursor: default; }
-.screen .choices button img { width: 34px; height: 34px; }
 .screen .choices { grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); }
-.answer { font: 600 1.5rem/1.4 var(--display); }
-.promise { font-size: .92rem; border-left: 4px solid var(--pond); padding-left: 12px; }
+.screen .choices button { flex-direction: row; font-size: .95rem; padding: 8px 10px; border-radius: var(--radius-s);
+  cursor: default; }
+.screen .choices button img { width: 34px; height: 34px; }
+.answer { font: 600 1.5rem/1.4 var(--font-display); }
+.promise { font-size: var(--text-s); color: var(--ink-soft); }
+.own-row { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-1); }
+.own-row select { flex: 1 1 100%; width: auto; min-width: 0; }
+.own-row input[type=text] { flex: 1 1 200px; width: auto; min-width: 0; }
 
-/* The path: one stone per rule, joined by a dotted line of water. */
-.path { list-style: none; margin: 14px 0; padding: 0; }
-.path li { position: relative; padding: 0 0 14px 62px; min-height: 56px; }
-.path li::before { content: ""; position: absolute; left: 4px; top: 4px; width: 40px; height: 28px;
-  border-radius: 50%; background: var(--stone); box-shadow: 0 5px 0 rgb(31 51 64 / .18);
-  transition: background-color .25s, transform .25s; }
-.path li:not(:last-child)::after { content: ""; position: absolute; left: 23px; top: 40px; bottom: 2px;
-  border-left: 3px dotted var(--pond); opacity: .45; }
-.path b { display: block; font: 600 1.08rem/1.3 var(--display); }
-.path small { display: block; color: var(--soft-ink); font-size: .9rem; }
-.path li.passed::before { background: var(--pond); }
-.path li.skipped { opacity: .45; }
-.path li.fired::before { background: var(--gold); outline: 3px solid var(--ink); outline-offset: 2px; transform: scale(1.18); }
-.path li.fired .verdict { display: inline-block; margin-top: 6px; background: var(--ink); color: #fff;
-  border-radius: var(--r-s); padding: 5px 12px; font-weight: 700; }
+/* The 3D path and, under it, the same decision as text */
+.path-pond { height: 300px; margin: var(--space-3) 0 var(--space-4); border-radius: var(--radius-m);
+  background: var(--water-900); }
+.path-pond:not(.ready) { display: none; }
+.stone-label { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; white-space: nowrap;
+  font: 600 .8rem/1 var(--font-display); color: var(--on-water); background: var(--water-950);
+  border-radius: var(--radius-pill); padding: 3px 8px 4px; }
+.stone-label[data-status="fired"] { background: var(--marigold-500); color: var(--ink); }
+.stone-label[data-status="skipped"] { color: var(--water-300); }
+.path-pond .pond-pause { top: var(--space-2); right: var(--space-2); bottom: auto; }
 
-.record dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 8px 0; }
-.record dt { color: var(--soft-ink); }
+.path { list-style: none; margin: 0; padding: 0; }
+.path li { position: relative; padding: 0 0 14px 56px; min-height: 52px; }
+.path li::before { content: ""; position: absolute; left: 2px; top: 3px; width: 36px; height: 25px;
+  border-radius: var(--radius-stone); background: var(--stone-400); box-shadow: 0 5px 0 var(--stone-600); }
+.path li:not(:last-child)::after { content: ""; position: absolute; left: 19px; top: 38px; bottom: 2px;
+  border-left: 3px dotted var(--water-300); }
+.path b { display: block; font: 600 1.08rem/1.3 var(--font-display); }
+.path small { display: block; color: var(--ink-soft); font-size: var(--text-s); }
+.path li.passed::before { background: var(--water-500); box-shadow: 0 5px 0 var(--water-800); }
+.path li.skipped b, .path li.skipped small { color: var(--ink-soft); font-weight: 400; }
+.path li.skipped::before { opacity: .4; }
+.path li.fired::before { background: var(--marigold-500); box-shadow: 0 5px 0 var(--marigold-600);
+  outline: 3px solid var(--ink); outline-offset: 2px; }
+/* The list keeps pace with the light, one rule at a time. */
+.path li.passed::before, .path li.fired::before { animation: light var(--dur-2) var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * 260ms); }
+@keyframes light { from { background: var(--stone-400); scale: .85; } }
+.path li.fired .verdict { display: inline-block; margin-top: 6px; background: var(--water-900); color: var(--on-water);
+  border-radius: var(--radius-s); padding: 5px 12px; font-weight: 700; }
+
+.record dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4);
+  margin: var(--space-2) 0; }
+.record dt { color: var(--ink-soft); }
 .record dd { margin: 0; overflow-wrap: anywhere; }
-.record .word.dropped { background: transparent; text-decoration: line-through; color: var(--soft-ink); }
-.record .word.differs { background: var(--gold-soft); box-shadow: inset 0 -3px 0 var(--gold); }
-.record .word.kept { background: var(--pond); color: #fff; }
-.word { display: inline-block; margin: 0 4px 4px 0; padding: 1px 8px; border-radius: 8px; background: var(--pond-soft); }
+.word { display: inline-block; margin: 0 4px 4px 0; padding: 1px 8px; border-radius: 8px; background: var(--water-100);
+  animation: surface var(--dur-3) var(--ease-out); }
+.record .word.dropped { background: transparent; text-decoration: line-through; color: var(--ink-soft); }
+.record .word.differs { background: var(--marigold-100); box-shadow: inset 0 -3px 0 var(--marigold-500); }
+.record .word.kept { background: var(--water-700); color: var(--on-water); }
 
-.why { margin-top: 52px; }
-.bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.tile { background: var(--page); border: 1px solid var(--line); border-radius: var(--r-l); padding: 20px; }
-.tile img { width: 52px; height: 52px; }
-.tile.wide { grid-column: span 2; }
-.tile.dark { grid-column: span 4; background: var(--ink); border-color: var(--ink); color: #fff; padding: 30px; }
-.tile.dark h3 { font-size: 1.8rem; }
-.tile.dark p { max-width: 68ch; font-size: 1.1rem; }
+/* Why: one statement on water, a trail of four principles, then the facts */
+.why { margin-top: var(--space-8); }
+.statement { background: var(--water-900); color: var(--on-water); border-radius: var(--radius-l);
+  padding: var(--space-7); box-shadow: var(--shadow-2); }
+.statement h3 { font-size: clamp(1.8rem, 3.4vw, 2.8rem); font-weight: 800; }
+.statement p { color: var(--on-water-soft); max-width: var(--measure); font-size: var(--text-l); margin-bottom: 0; }
+.together { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-7);
+  align-items: center; margin: var(--space-7) 0; }
+.together > img { width: 100%; height: auto; border-radius: var(--radius-l); box-shadow: var(--shadow-2); }
+.trail { list-style: none; margin: 0; padding: 0; }
+.trail li { position: relative; padding: 0 0 var(--space-5) 84px; min-height: 96px; }
+.trail li img { position: absolute; left: 0; top: 0; width: 58px; height: 58px; }
+.trail li:not(:last-child)::after { content: ""; position: absolute; left: 27px; top: 66px; bottom: 6px;
+  border-left: 4px dotted var(--water-500); }
+.trail p { margin: 0; }
+.facts { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.facts > * { min-width: 0; margin: 0; }
+.limits { padding-top: var(--space-5); }
+
+/* Scroll-linked, only where the browser supports it; content is visible either way. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .trail li { animation: step-in linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+    .together > img { animation: tilt-flat linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+  }
+}
+@keyframes step-in { from { translate: 0 24px; opacity: .4; } }
+@keyframes tilt-flat { from { transform: perspective(1000px) rotateY(14deg) scale(.94); } }
 
 @media (max-width: 860px) {
-  #scenarios { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+  #scenarios { flex-wrap: nowrap; overflow-x: auto; padding: 2px 2px var(--space-2); }
   #scenarios button { flex: none; }
-  .hero, .lab { grid-template-columns: minmax(0, 1fr); }
-  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tile.wide, .tile.dark { grid-column: span 2; }
+  .hero, .lab, .together, .facts { grid-template-columns: minmax(0, 1fr); }
+  .hero-copy { padding: var(--space-6) var(--space-5) 0; }
+  .hero-pond { min-height: 260px; }
+  .hero-pond canvas { mask-image: linear-gradient(transparent, #000 30%); }
 }
 @media (max-width: 480px) {
-  .bento { grid-template-columns: minmax(0, 1fr); }
-  .tile.wide, .tile.dark { grid-column: auto; }
+  .screen, .decided { padding: var(--space-4); }
+  .statement { padding: var(--space-5); }
+  .path-pond { height: 230px; }
+  .stone-label { font-size: .68rem; padding: 2px 5px 3px; }
   .record dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }

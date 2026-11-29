@@ -67,12 +67,17 @@
       <div>
         <label for="patience">How long to wait after they stop: <b id="patienceValue"></b> seconds</label>
         <input type="range" id="patience" min="3" max="8" step="1">
+        <div id="codeRow" hidden>
+          <label for="code">Access code: wakes the speech service (about 2 minutes)</label>
+          <input type="password" id="code" autocomplete="off">
+        </div>
         <fieldset>
           <legend>Who will speak the answers?</legend>
           <p><label><input type="radio" name="speaker" value="under16" id="under16">
-            <b>Under-16 safe mode.</b> Wispr is for grown-ups (reading the diary). The child's
-            voice goes only to this app's own speech service, never to Wispr or the browser maker.
-            Without that service the child taps or types. Quit Wispr before the child starts.</label></p>
+            <b>Under-16 safe mode.</b> Wispr is for grown-ups (reading the diary). The child speaks
+            to this app's own speech service, never to Wispr. Quit Wispr before the child starts.</label></p>
+          <p><label><input type="checkbox" id="browserSpeech"> Under-16 mode: if our speech service is
+            not available, allow Chrome's speech service. The child's audio then goes to Google.</label></p>
           <p><label><input type="radio" name="speaker" value="older" id="older">
             <b>16+ or permitted: Wispr answer mode.</b></label></p>
           <p><label><input type="checkbox" id="confirmed"> The speaker is 16 or older (with a
@@ -88,10 +93,6 @@
           starts: Wispr → Settings → Notetaker → Meeting detection →
           “Automatically detect any call”.</p>
       </div>
-    </div>
-    <div id="codeRow" hidden>
-      <label for="code">Access code for the AI service</label>
-      <input type="password" id="code">
     </div>
     <p class="note">Wispr Flow and browser speech send audio to their makers' servers.
       A parent should agree before a child uses them. Answers are stored only in this browser.</p>

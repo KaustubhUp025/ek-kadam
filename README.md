@@ -18,8 +18,8 @@ Open <http://localhost:8080> in Chrome.
 1. **Try the demo.** A one-minute scripted run (simulated child speech, real decision engine):
    a thinking pause, drifting to cricket, echoing the question, asking for the answer, and a
    tap-only answer.
-2. **Load a sample, choose who will speak, then Start child session.** Adults trying voice with
-   no AI service: choose the 16+ mode and tick the confirmation. In the default mode, type or tap.
+2. **Load a sample, choose who will speak, then Start child session.** To try voice with no AI
+   service, tick "allow Chrome's speech service" (or confirm the 16+ mode).
 3. **Say "answer bata do".** You get a hint, never the answer. Finish, then open the session
    sheet to copy the answers into a notebook.
 
@@ -30,7 +30,7 @@ the US to be at least 16, so the app asks who is speaking.
 
 | Mode | Wispr Flow | Child's voice goes to | Without the AI service |
 |---|---|---|---|
-| **Under-16 safe mode** (default) | Grown-ups only, to read the school diary. Pastes are refused on the child screen | This app's own speech service (Whisper on our Cloud Run GPU) | Tap a picture or type |
+| **Under-16 safe mode** (default) | Grown-ups only, to read the school diary. Pastes are refused on the child screen | This app's own speech service (Whisper on our Cloud Run GPU) | Tap or type; or, only if the parent ticks it, Chrome speech recognition (audio goes to Google) |
 | **16+ or permitted** (needs a ticked confirmation) | The speaker answers with it | Wispr, plus our service or the browser's speech service | Chrome speech recognition |
 
 The app cannot switch Wispr off on the computer, so in safe mode quit Wispr before the child
@@ -48,13 +48,15 @@ words end the turn. The page's microphone can make Wispr think you are in a meet
 | Off-topic drift | talk unrelated to the card | a quiet pointer back to the question |
 | Thinking | silence or fillers | nothing changes |
 
-Every word the child sees comes from a card a parent has approved. A model, when connected,
-only returns a state label.
+Questions, hints and choices come only from cards a parent has approved; the one other text is
+"I heard: ..." with the child's own words as recognised (recognition can be wrong). The judging
+model returns only a state label. Each new question is read aloud (the first may need a tap on Read to me); Mute turns that off.
 
 ## What needs the AI service
 
-Without it (the default above) the app uses its rules engine. Voice then works only in the
-16+ mode, through Chrome's speech recognition, which sends audio to Google. Photo and PDF reading need the GPU service; pasted or dictated text
+Without it (the default above) the app uses its rules engine. Voice then needs Chrome's speech
+recognition, which sends audio to Google: on in the 16+ mode, and in under-16 mode only if the
+parent ticks the box. Photo and PDF reading need the GPU service; pasted or dictated text
 still becomes editable cards.
 
 The AI service is optional and private: Qwen 2.5 VL (7B) and faster-whisper `large-v3-turbo` on a

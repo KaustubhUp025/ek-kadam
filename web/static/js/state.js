@@ -11,17 +11,21 @@ const store = {
   remove(key) { try { localStorage.removeItem("ek." + key); } catch { /* ignore */ } },
 };
 
-const defaultSettings = { speaker: "under16", confirmed: false, wispr: false, patience: 4,
+const defaultSettings = { speaker: "under16", confirmed: false, browserSpeech: false, wispr: false, patience: 4,
   echoPhrases: [], code: "" };
 const settings = () => ({ ...defaultSettings, ...store.get("settings", {}) });
 const saveSettings = (patch) => store.set("settings", { ...settings(), ...patch });
-// Wispr Flow's terms set a minimum age of 16 outside the US, so the child turn may use it (or
-// the browser's speech service) only after an adult has confirmed who is speaking.
+// Wispr Flow's terms set a minimum age of 16 outside the US, so the child turn may use it only
+// after an adult has confirmed who is speaking. The browser's speech service is used for confirmed
+// speakers, and in under-16 mode only if the parent has allowed it.
 const thirdPartyVoiceAllowed = (s) => s.speaker === "older" && s.confirmed === true;
+const childBrowserSpeechAllowed = (s) => s.speaker === "under16" && s.browserSpeech === true;
+const hasBrowserSpeech = () => Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
 async function api(path, options = {}) {
   const headers = { ...(options.headers || {}) };
-  if (settings().code) headers["x-access-code"] = settings().code;
+  const { code, codeRejected } = settings();
+  if (code && !codeRejected) headers["x-access-code"] = code;
   const response = await fetch(path, { ...options, headers });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));

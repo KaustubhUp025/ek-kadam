@@ -40,16 +40,20 @@
 
   <section class="panel" id="answering">
     <div class="row">
-      <button type="button" class="primary mic" id="start">🎙️ Start speaking</button>
-      <button type="button" class="primary mic" id="done" hidden>✓ I'm done</button>
+      <button type="button" class="primary mic speak" id="start">🎙️ Start speaking</button>
+      <button type="button" class="primary mic speak" id="done" hidden>✓ I'm done</button>
       <button type="button" id="pictures">🖼️ Show pictures</button>
       <button type="button" id="keep" hidden>Keep what I said</button>
       <button type="button" id="without" hidden>Continue without Wispr</button>
+      <button type="button" id="typeToggle" aria-expanded="false" hidden>⌨️ Type instead</button>
     </div>
     <p id="status" role="status"></p>
+    <p class="heard" id="heard" hidden></p>
     <div class="choices" id="choices" hidden></div>
-    <label for="dictation" id="dictationLabel">Or type the answer here</label>
-    <textarea id="dictation" rows="2"></textarea>
+    <div id="typing" hidden>
+      <label for="dictation" id="dictationLabel">Type the answer here</label>
+      <textarea id="dictation" rows="2"></textarea>
+    </div>
     <p class="muted" id="engine"></p>
   </section>
 

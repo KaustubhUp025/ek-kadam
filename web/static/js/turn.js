@@ -17,6 +17,9 @@ let log = [];
 // False means under-16 safe mode: no Wispr paste and no browser speech service.
 const thirdParty = !isDemo && thirdPartyVoiceAllowed(config);
 if (!thirdParty) config.wispr = false;
+// The browser's speech service: for confirmed speakers, or in under-16 mode if the parent allowed it.
+const browserVoice = !isDemo && hasBrowserSpeech()
+  && (thirdParty || childBrowserSpeechAllowed(config));
 const WISPR_OFF = "Wispr is off in this mode. Speak, type or tap a picture.";
 
 const dictation = el("dictation");
@@ -44,7 +47,7 @@ function speak(text) {
   speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "en-IN";
-  utterance.rate = el("slower").getAttribute("aria-pressed") === "true" ? 0.7 : 0.95;
+  utterance.rate = el("slower").getAttribute("aria-pressed") === "true" ? 0.7 : 0.85;
   speechSynthesis.speak(utterance);
 }
 
@@ -102,7 +105,11 @@ function render() {
   showHint();
   paste.clear();
   setListening(false);
+  showHeard("");
+  showTyping(thirdParty);      // Wispr pastes into the box, so it stays open for confirmed speakers
+  el("typeToggle").hidden = thirdParty || isDemo;
   say("");
+  if (!isDemo) speak(card().question_literal);
 }
 
 function setListening(on) {
@@ -124,8 +131,18 @@ const focusDictation = () => { if (thirdParty) dictation.focus(); };
 async function checkAi() {
   try { aiReady = !isDemo && (await api("/api/status")).ai === "ready"; } catch { aiReady = false; }
   el("engine").textContent = isDemo ? "" : aiReady ? "Listening with this app's speech service"
-    : thirdParty ? "Listening with your browser's speech service (audio goes to the browser maker)"
+    : browserVoice ? "Listening with your browser's speech service (audio goes to the browser maker)"
       : "Voice is not ready. Nothing you say is sent. Tap a picture or type.";
+}
+
+function showTyping(open) {
+  el("typing").hidden = !open;
+  el("typeToggle").setAttribute("aria-expanded", String(open));
+}
+
+function showHeard(text) {
+  el("heard").textContent = text ? `I heard: ${text}` : "";
+  el("heard").hidden = !text;
 }
 
 async function startTurn() {
@@ -135,6 +152,7 @@ async function startTurn() {
   el("captured").hidden = true;
   el("answering").hidden = false;
   el("keep").hidden = true;
+  showHeard("");
   lastResult = null;
   checkedThisPause = false;
   setListening(true);
@@ -142,11 +160,18 @@ async function startTurn() {
   const mine = turnId;
   if (!aiReady) await checkAi();          // it may have finished waking up
   if (mine !== turnId) return;
+  if (!aiReady && !browserVoice && !config.wispr) {
+    // Nothing could use the audio, so the microphone stays off.
+    setListening(false);
+    showChoices();
+    showTyping(true);
+    syncDone();
+    say("Tap a picture, or type and press I'm done.");
+    return;
+  }
   say(config.wispr ? `Your turn. Press ${shortcutName()}, talk, press it again.`
-    : aiReady || thirdParty ? "Your turn. Take your time."
-      : "Tap a picture, or type and press I'm done.");
-  if (!aiReady && !thirdParty) showChoices();
-  listener = new Listener({ useBrowserSpeech: !aiReady && thirdParty, onPause, onError: say });
+    : "Your turn. Take your time.");
+  listener = new Listener({ useBrowserSpeech: !aiReady && browserVoice, onPause, onError: say });
   await listener.start();
   focusDictation();
 }
@@ -155,6 +180,7 @@ function onPause(silent, heardSpeech) {
   if (silent === 0) { checkedThisPause = false; return; }
   const patience = (config.patience + (el("slower").getAttribute("aria-pressed") === "true" ? 2 : 0)) * 1000;
   if (!heardSpeech) return;
+  if (!thirdParty && dictation.value.trim()) return;   // typing: only "I'm done" submits
   if (silent >= patience) {
     if (config.wispr && !dictation.value.trim()) {
       say(`Finished? Press ${shortcutName()} again. ⌨️`);   // never submit by itself
@@ -194,15 +220,22 @@ async function check(final, reason, demoText) {
   }
 }
 
+// Without the microphone, "I'm done" shows only while there is typed text to send.
+function syncDone() {
+  if (!listener && !el("start").hidden) el("done").hidden = !dictation.value.trim();
+}
+
 // Start the next stretch of speech fresh so one help request is counted once.
 function freshSegment() {
   listener?.reset();
   paste.clear();
+  syncDone();
 }
 
 function apply(result, final, reason) {
   const notes = entry();
   lastResult = result;
+  if (result.heard) showHeard(result.heard);
   el("anchor").hidden = true;
   el("keep").hidden = true;
   if (result.state === "HELP_REQUEST") {
@@ -279,15 +312,24 @@ function openBreak() {
   el("break").hidden = false;
 }
 
+let sendingFor = -1;    // the turn whose "I'm done" is in flight
+
+async function sendDone() {
+  const mine = turnId;
+  if (sendingFor === mine) return;
+  sendingFor = mine;
+  try { await check(true, "done"); } finally { if (sendingFor === mine) sendingFor = -1; }
+}
+
 async function done() {
-  if (!listener) return;
+  if (!listener && !dictation.value.trim()) return;
   if (config.wispr && !dictation.value.trim()) {
     say(`Press ${shortcutName()} once more so your words can arrive.`);
     const mine = turnId;
     setTimeout(() => { if (mine === turnId) el("without").hidden = false; }, 4000);
     return;
   }
-  await check(true, "done");
+  await sendDone();
 }
 
 function toggle(button) {
@@ -312,7 +354,13 @@ function wire() {
   }
   el("start").onclick = startTurn;
   el("done").onclick = done;
-  el("without").onclick = () => { el("without").hidden = true; check(true, "done"); };
+  el("without").onclick = () => { el("without").hidden = true; sendDone(); };
+  el("typeToggle").onclick = () => {
+    showTyping(el("typing").hidden);
+    if (!el("typing").hidden) dictation.focus();
+  };
+  // Typing without the microphone still needs a way to finish.
+  dictation.addEventListener("input", syncDone);
   el("keep").onclick = () => capture(lastResult?.answer, "voice", lastResult);
   el("pictures").onclick = () => showChoices(entry().rung >= 3
     ? card().scaffolding_ladder.rung_3_narrow_choices : undefined);
@@ -356,6 +404,9 @@ async function begin() {
   render();
   await checkAi();
   if (isDemo) runDemo();
+  else if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+    say("Tap “Read to me” to hear the question.");
+  }
 }
 
 window.addEventListener("DOMContentLoaded", begin);

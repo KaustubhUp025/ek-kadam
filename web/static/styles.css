@@ -39,6 +39,8 @@ label { display: block; font-size: .85rem; color: var(--soft-ink); }
 .question { font-size: 2rem; line-height: 1.35; margin: 6px 0 14px; }
 .question mark { background: var(--sand); color: inherit; border-radius: 6px; padding: 0 4px; }
 .mic { font-size: 1.35rem; padding: 18px 30px; min-width: 260px; }
+#answering .speak { font-size: 1.7rem; padding: 28px 44px; min-width: 320px; border-radius: 999px; }
+.heard { font-size: 1.35rem; background: var(--sage-soft); border-radius: 10px; padding: 10px 14px; }
 .listening { animation: breathe 3s ease-in-out infinite; }
 @keyframes breathe { 50% { box-shadow: 0 0 0 10px var(--sage-soft); } }
 body.still *, body.still { animation: none !important; transition: none !important; }
@@ -58,4 +60,4 @@ body.still *, body.still { animation: none !important; transition: none !importa
 table { border-collapse: collapse; width: 100%; font-size: .92rem; }
 th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
 @media print { .noprint { display: none !important; } body { background: #fff; } }
-@media (max-width: 480px) { .question { font-size: 1.5rem; } .mic { width: 100%; min-width: 0; } }
+@media (max-width: 480px) { .question { font-size: 1.5rem; } .mic, #answering .speak { width: 100%; min-width: 0; } }

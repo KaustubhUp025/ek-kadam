@@ -91,6 +91,9 @@ function readEchoPhrases() {
 }
 
 let aiState = "";
+let statusTimer;
+let silentOk = false;   // the parent has accepted a session without voice
+let sentCode = "";
 
 function keepSettings() {
   el("patienceValue").textContent = el("patience").value;
@@ -100,32 +103,58 @@ function keepSettings() {
   const allowed = thirdPartyVoiceAllowed({ speaker, confirmed: el("confirmed").checked });
   el("wispr").disabled = !allowed;
   if (!allowed) el("wispr").checked = false;
-  saveSettings({ patience: Number(el("patience").value), speaker,
+  el("browserSpeech").disabled = speaker === "older";
+  silentOk = false;
+  saveSettings({ browserSpeech: el("browserSpeech").checked,
+    patience: Number(el("patience").value), speaker,
     confirmed: el("confirmed").checked, wispr: el("wispr").checked,
     echoPhrases: readEchoPhrases(), code: el("code").value });
   voiceNote();
 }
 
+// Can the child speak? Ours when ready; Chrome's only where the parent has allowed it.
+function voiceReady() {
+  const current = settings();
+  if (aiState === "ready" || (thirdPartyVoiceAllowed(current) && current.wispr)) return true;
+  return hasBrowserSpeech()
+    && (thirdPartyVoiceAllowed(current) || childBrowserSpeechAllowed(current));
+}
+
 function voiceNote() {
-  const silent = el("under16").checked && aiState && aiState !== "ready";
-  el("voiceNote").hidden = !silent;
-  el("voiceNote").textContent = aiState === "waking"
-    ? "The speech service is waking up. Wait for “AI ready” before the child starts."
-    : "The speech service is not available, so in this mode the child taps a picture or types.";
+  const show = el("under16").checked && aiState && aiState !== "ready";
+  el("voiceNote").hidden = !show;
+  if (!show) return;
+  const why = aiState === "waking" ? "Our speech service is waking up. Wait for “AI ready”."
+    : aiState === "unreachable" ? "The app server did not answer. Trying again."
+    : settings().codeRejected ? "That access code was not accepted."
+      : aiState === "locked" ? "Enter the access code to use our speech service."
+        : "Our speech service is not set up here.";
+  if (el("browserSpeech").checked && !hasBrowserSpeech()) {
+    el("voiceNote").textContent = `${why} This browser has no speech service; use Chrome.`;
+    return;
+  }
+  el("voiceNote").textContent = el("browserSpeech").checked
+    ? `${why} Until it is ready, Chrome's speech service is used (audio goes to Google).`
+    : `${why} The child cannot speak yet.`;
 }
 
 async function showStatus() {
+  clearTimeout(statusTimer);
   const words = { ready: "AI ready", waking: "AI waking up…", locked: "AI needs an access code",
     not_configured: "AI not configured · offline mode" };
   try {
     const status = await api("/api/status");
     el("aiStatus").textContent = words[status.ai];
     aiState = status.ai;
+    if (status.ai === "locked" && settings().code) saveSettings({ codeRejected: true });
     voiceNote();
     el("codeRow").hidden = !(status.needs_code || status.ai === "locked");
-    if (status.ai === "waking") setTimeout(showStatus, 10000);
-  } catch {
-    el("aiStatus").textContent = "Server not reachable";
+    if (status.ai === "waking") statusTimer = setTimeout(showStatus, 10000);
+  } catch (error) {
+    aiState = "unreachable";
+    el("aiStatus").textContent = error.message || "Server not reachable";
+    voiceNote();
+    statusTimer = setTimeout(showStatus, 15000);
   }
 }
 
@@ -135,13 +164,24 @@ async function begin() {
   el(current.speaker === "older" ? "older" : "under16").checked = true;
   el("confirmed").checked = current.confirmed;
   el("wispr").checked = current.wispr;
+  el("browserSpeech").checked = current.browserSpeech;
   el("code").value = current.code;
+  sentCode = current.code;
   el("echo").value = current.echoPhrases
     .map((p) => (p.action === "break" ? `${p.phrase} = break` : p.phrase)).join("\n");
   el("shortcut").textContent = shortcutName();
   keepSettings();
-  ["patience", "under16", "older", "confirmed", "wispr", "echo"].forEach((id) => el(id).addEventListener("input", keepSettings));
-  el("code").addEventListener("change", () => { keepSettings(); showStatus(); });
+  ["patience", "under16", "older", "confirmed", "browserSpeech", "wispr", "echo"].forEach((id) => el(id).addEventListener("input", keepSettings));
+  // Not on every keystroke: half-typed codes would count as wrong guesses.
+  const useCode = () => {
+    if (el("code").value === sentCode) return;   // paste and change both fire
+    sentCode = el("code").value;
+    saveSettings({ codeRejected: false });
+    keepSettings();
+    showStatus();
+  };
+  el("code").addEventListener("change", useCode);
+  el("code").addEventListener("paste", () => setTimeout(useCode, 0));
 
   watchForPaste(el("wisprTest"), () => {
     if (!thirdPartyVoiceAllowed(settings())) {
@@ -177,7 +217,16 @@ async function begin() {
     else if (deck.some((c) => !c.parent_approved)) el("startStatus").textContent = "Please check and approve every card first.";
     else if (el("older").checked && !el("confirmed").checked) {
       el("startStatus").textContent = "Tick the age or permission box, or choose under-16 safe mode.";
-    } else { keepSettings(); location.href = "/child"; }
+    } else if (!voiceReady() && !silentOk) {
+      silentOk = true;
+      el("startStatus").textContent = "The child will not be able to speak yet (see the note above)."
+        + " Press Start again to go on with tapping and typing only.";
+    } else {
+      const accepted = silentOk;
+      keepSettings();
+      silentOk = accepted;
+      location.href = "/child";
+    }
   };
 
   renderCards();

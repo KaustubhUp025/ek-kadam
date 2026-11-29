@@ -1,0 +1,47 @@
+/* Ek Kadam design tokens. The only place raw values live; see DESIGN.md. */
+@font-face { font-family: "Baloo 2"; font-weight: 600; font-display: swap; src: url(assets/fonts/baloo-2-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Baloo 2"; font-weight: 800; font-display: swap; src: url(assets/fonts/baloo-2-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "Baloo 2"; font-weight: 600 800; font-display: swap; src: url(assets/fonts/baloo-2-devanagari-600-normal.woff2) format("woff2"); unicode-range: U+0900-097F, U+200C-200D, U+25CC; }
+@font-face { font-family: "Atkinson"; font-weight: 400; font-display: swap; src: url(assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Atkinson"; font-weight: 700; font-display: swap; src: url(assets/fonts/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Atkinson"; font-weight: 400 700; font-display: swap; src: url(assets/fonts/noto-sans-devanagari-devanagari-400-normal.woff2) format("woff2"); unicode-range: U+0900-097F, U+200C-200D, U+25CC; }
+
+:root {
+  /* Color: water (structure), marigold (now / chosen), lotus (one warm accent), stone, leaf */
+  --water-950: #072b32; --water-900: #0b3a43; --water-800: #0f4f57; --water-700: #12636a;
+  --water-500: #23918f; --water-300: #8fd3cb; --water-200: #bce5df; --water-100: #d8f1ed; --water-50: #ecf8f6;
+  --marigold-500: #f6b22e; --marigold-600: #d9900f; --marigold-100: #ffefc6;
+  --lotus-500: #ee6f86; --lotus-700: #a92b46; --lotus-100: #ffe4e8;
+  --leaf-500: #4c9a66;
+  --stone-200: #e4dccd; --stone-400: #c3b49a; --stone-600: #8d7d62;
+  --surface: #ffffff; --ink: #0e2a33; --ink-soft: #3d5a63; --line: #c2dfda; --on-water: #f2fffd;
+  --on-water-soft: #bfe6e0;
+
+  /* Type */
+  --font-display: "Baloo 2", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Atkinson", "Segoe UI", system-ui, "Noto Sans", sans-serif;
+  --text-s: .875rem; --text-m: 1.0625rem; --text-l: 1.25rem; --text-xl: 1.6rem; --text-2xl: 2.15rem;
+  --text-display: clamp(2.25rem, 4.4vw, 3.75rem);
+
+  /* Spacing (4px base) */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+  --space-7: 48px; --space-8: 72px;
+
+  /* Size and grid */
+  --target: 44px; --page-narrow: 920px; --page-wide: 1160px; --measure: 66ch;
+
+  /* Shape */
+  --radius-s: 12px; --radius-m: 18px; --radius-l: 28px; --radius-pill: 999px;
+  --radius-stone: 50% 50% 48% 52% / 56% 54% 46% 44%;
+  --border: 2px;
+
+  /* Depth: soft shadows for surfaces, a solid lower edge for things that can be pressed */
+  --shadow-1: 0 1px 2px rgb(7 43 50 / .08), 0 8px 20px -14px rgb(7 43 50 / .35);
+  --shadow-2: 0 2px 4px rgb(7 43 50 / .08), 0 22px 44px -22px rgb(7 43 50 / .45);
+  --edge: 0 4px 0;
+
+  /* Motion */
+  --dur-1: 120ms; --dur-2: 220ms; --dur-3: 450ms; --dur-4: 600ms;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-calm: cubic-bezier(.4, 0, .2, 1);
+}

@@ -53,12 +53,13 @@ function showPath(found) {
     const verdict = status === "fired"
       ? (found.state === "ECHOLALIA" && found.action === "break" ? "Echo: open the break screen."
         : VERDICTS[found.state]) : null;
-    path.append(make("li", { class: status },
+    path.append(make("li", { class: status, style: `--i: ${i}` },
       make("b", {}, stage.ask),
       make("small", {}, found && stage.id !== "model" && status !== "skipped" ? stage.detail(found.facts)
         : stage.id === "model" ? stage.detail() : status === "skipped" ? "Not reached" : ""),
       verdict ? make("span", { class: "verdict" }, verdict) : null));
   });
+  window.dispatchEvent(new CustomEvent("ek:path", { detail: { fired } }));   // the 3D pond (js/pond.js)
 }
 
 function question(card, marks) {
@@ -174,6 +175,9 @@ async function run(card, { heard, cleaned = "", final = false, phrases = [], spo
   }
 }
 
+// The pond ripples while the page is listening (a state, not the microphone level).
+const listening = (on) => window.dispatchEvent(new CustomEvent("ek:listening", { detail: { on } }));
+
 // Optional real voice for adults trying the page. The chips work without it.
 function setUpSpeech() {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -191,6 +195,7 @@ function setUpSpeech() {
     recognition.onerror = () => { note.textContent = "The microphone or speech service did not work. Use the buttons or type."; };
     recognition.onend = () => {
       active = null;
+      listening(false);
       el("speak").textContent = "Say it yourself";
       if (!heard) return;
       note.textContent = "Sent. Press again to say something else.";
@@ -201,6 +206,7 @@ function setUpSpeech() {
     el("speak").textContent = "Stop listening";
     note.textContent = `Listening. Answer, or ask for the answer: “${card.question_literal}”`;
     recognition.start();
+    listening(true);
   };
 }
 

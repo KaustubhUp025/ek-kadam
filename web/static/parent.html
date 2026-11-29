@@ -9,12 +9,17 @@
 </head>
 <body>
 <main>
-  <div class="row between">
-    <h1 class="brand"><img src="/static/assets/art/logo.svg" alt="">Ek Kadam</h1>
-    <span class="pill" id="aiStatus">Checking AI…</span>
-  </div>
-  <p class="lead">A voice-first homework co-pilot for autistic children. It helps a child finish
-    <b>their own</b> answer and never gives the answer.</p>
+  <header class="welcome">
+    <div class="welcome-copy">
+      <h1 class="brand"><img src="/static/assets/art/logo.svg" alt="">Ek Kadam</h1>
+      <p class="lead">A voice-first homework co-pilot for autistic children. It helps a child finish
+        <b>their own</b> answer and never gives the answer.</p>
+      <span class="pill" id="aiStatus">Checking AI…</span>
+    </div>
+    <div class="pond" data-pond="welcome">
+      <button type="button" class="pond-pause" hidden>Pause motion</button>
+    </div>
+  </header>
   <div class="judge-call">
     <div><b>Judging this? See it in 60 seconds.</b><br>Try to make it give the answer. No mic or keys.</div>
     <div class="row">
@@ -23,12 +28,21 @@
     </div>
   </div>
 
-  <section class="panel">
+  <nav aria-label="Setup steps">
+    <ol class="journey">
+      <li id="goAdd"><a href="#add">Add homework</a></li>
+      <li id="goCheck"><a href="#preview">Check cards</a></li>
+      <li id="goChild"><a href="#child">Start together</a></li>
+    </ol>
+  </nav>
+
+  <section class="panel journey-target" id="add">
     <h2><span class="stepnum"></span>Add today's homework</h2>
     <div class="row" id="samples"></div>
     <div class="grid2">
       <div>
         <label class="drop" for="file">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 32V8M14 18 24 8l10 10M8 32v6a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3v-6"/></svg>
           <b>Upload a photo, WhatsApp screenshot or PDF</b>
           <span>Tap to choose, or drop the file here</span>
           <input type="file" id="file" accept="image/*,application/pdf">
@@ -53,7 +67,7 @@
     </details>
   </section>
 
-  <section class="panel" id="preview" hidden>
+  <section class="panel journey-target" id="preview" hidden>
     <h2><span class="stepnum"></span>Check every card</h2>
     <p class="muted">Your child only ever sees words that are on these cards.</p>
     <div id="cards"></div>
@@ -63,7 +77,7 @@
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel journey-target" id="child">
     <h2><span class="stepnum"></span>Your child</h2>
     <div class="grid2">
       <div>
@@ -105,7 +119,7 @@
       A parent should agree before a child uses them. Answers are stored only in this browser.</p>
   </section>
 
-  <p class="row">
+  <p class="row start-row">
     <button type="button" class="primary mic" id="startSession">Start child session</button>
     <a class="button" href="/sheet">Last session sheet</a>
   </p>
@@ -114,5 +128,7 @@
 <script src="/static/js/state.js"></script>
 <script src="/static/js/wispr.js"></script>
 <script src="/static/js/parent.js"></script>
+<script src="/static/js/journey.js"></script>
+<script type="module" src="/static/js/pond.js"></script>
 </body>
 </html>

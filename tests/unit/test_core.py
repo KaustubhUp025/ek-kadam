@@ -190,3 +190,18 @@ def test_forwarded_header_cannot_dodge_limits(monkeypatch):
              for n in range(5)]
     guard._hits.clear()
     assert codes[-1] == 429
+
+
+def test_model_cards_are_deduplicated_shuffled_and_cleaned():
+    raw = json.loads(json.dumps(PLANTS))
+    raw["concept_rubric"]["required"] = [["sunlight", "plants", "food", "food"]]
+    made = cards.clean_cards([raw, json.loads(json.dumps(raw)), {"question_literal": ""}])
+    assert len(made) == 1
+    assert made[0]["concept_rubric"]["required"] == [["food"]]
+    labels = [c["label"] for c in made[0]["tap_choices"]]
+    assert sorted(labels) == sorted(c["label"] for c in raw["tap_choices"])
+    firsts = set()
+    for n in range(12):
+        other = {**raw, "question_literal": f"Why do plants need sunlight {n}?"}
+        firsts.add(cards.clean_cards([other])[0]["tap_choices"][0]["label"])
+    assert len(firsts) > 1   # the first choice is not always the same one

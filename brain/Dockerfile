@@ -4,7 +4,7 @@ FROM ollama/ollama:latest
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv curl \
     && rm -rf /var/lib/apt/lists/*
 RUN python3 -m venv /venv && /venv/bin/pip install --no-cache-dir \
-    fastapi==0.115.6 "uvicorn[standard]==0.34.0" httpx==0.28.1 faster-whisper==1.1.1 \
+    fastapi==0.115.6 "uvicorn[standard]==0.34.0" httpx==0.28.1 faster-whisper==1.1.1 av==19.0.2 \
     requests nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"
 
 ENV OLLAMA_MODELS=/models/ollama OLLAMA_KEEP_ALIVE=-1 OLLAMA_HOST=127.0.0.1:11434 \

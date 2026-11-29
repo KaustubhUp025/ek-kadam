@@ -7,19 +7,21 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PROJECT=${PROJECT:?set PROJECT to your Google Cloud project id}
-REGION=${REGION:-us-central1}
-REPO="$REGION-docker.pkg.dev/$PROJECT/ek-kadam"
+# Images are built and stored in BUILD_REGION. Services run in REGION, which needs L4 quota.
+REGION=${REGION:-europe-west4}
+BUILD_REGION=${BUILD_REGION:-us-central1}
+REPO="$BUILD_REGION-docker.pkg.dev/$PROJECT/ek-kadam"
 SA="ek-kadam-web@$PROJECT.iam.gserviceaccount.com"
 
 setup() {
-  gcloud artifacts repositories describe ek-kadam --project "$PROJECT" --location "$REGION" \
+  gcloud artifacts repositories describe ek-kadam --project "$PROJECT" --location "$BUILD_REGION" \
     >/dev/null 2>&1 || gcloud artifacts repositories create ek-kadam --project "$PROJECT" \
-    --location "$REGION" --repository-format docker
+    --location "$BUILD_REGION" --repository-format docker
 }
 
 brain() {
   setup
-  gcloud builds submit brain --project "$PROJECT" --region "$REGION" --tag "$REPO/brain" \
+  gcloud builds submit brain --project "$PROJECT" --region "$BUILD_REGION" --tag "$REPO/brain" \
     --machine-type e2-highcpu-8 --disk-size 100 --timeout 3600s
   # The models process untrusted photos and audio, so they run as an account with no roles.
   local brain_sa="ek-kadam-brain@$PROJECT.iam.gserviceaccount.com"
@@ -42,7 +44,7 @@ web() {
     --region "$REGION" --member "serviceAccount:$SA" --role roles/run.invoker >/dev/null
   BRAIN_URL=$(gcloud run services describe ek-kadam-brain --project "$PROJECT" \
     --region "$REGION" --format 'value(status.url)')
-  gcloud builds submit . --project "$PROJECT" --region "$REGION" --tag "$REPO/web"
+  gcloud builds submit . --project "$PROJECT" --region "$BUILD_REGION" --tag "$REPO/web"
   access=--no-allow-unauthenticated
   [ "${PUBLIC:-0}" = "1" ] && access=--allow-unauthenticated
   gcloud run deploy ek-kadam-web --project "$PROJECT" --region "$REGION" --image "$REPO/web" \

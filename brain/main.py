@@ -18,7 +18,8 @@ from pydantic import BaseModel, Field
 
 from audio import UnsupportedAudio
 from audio import decode as decode_audio
-from prompts import COMPILE_SCHEMA, COMPILE_SYSTEM, JUDGE_SCHEMA, JUDGE_SYSTEM
+from prompts import (COMPILE_SCHEMA, COMPILE_SYSTEM, JUDGE_SCHEMA, JUDGE_SYSTEM,
+                     TRANSCRIBE_SCHEMA, TRANSCRIBE_SYSTEM)
 
 log = logging.getLogger("brain")
 logging.basicConfig(level=logging.INFO)
@@ -146,9 +147,16 @@ def compile_cards(body: Homework):
         if len(image) > 4_000_000:
             raise HTTPException(413, "image too large")
         decode(image)
-    cards: list = []
-    # One page at a time keeps the context small; text is a single pass.
-    for images in [[i] for i in body.images_b64] or [None]:
-        user = "Make cards from this homework photo." if images else f"Homework:\n{body.text}"
-        cards += chat(COMPILE_SYSTEM, user, COMPILE_SCHEMA, images).get("cards", [])
-    return {"cards": cards[:8]}
+    # Two steps for photos: copy the words first, then make cards from that copy only.
+    # Making cards straight from a hard photo produced questions that were not on the page.
+    lines: list[str] = []
+    for image in body.images_b64:
+        seen = chat(TRANSCRIBE_SYSTEM, "Copy the homework on this page.", TRANSCRIBE_SCHEMA, [image])
+        if seen.get("readable"):
+            lines += [line.strip() for line in seen.get("lines", []) if line.strip()]
+    lines = list(dict.fromkeys(lines))[:30]
+    text = "\n".join(lines) if body.images_b64 else body.text
+    if not text.strip():
+        return {"cards": [], "transcript": []}
+    made = chat(COMPILE_SYSTEM, f"Homework:\n{text[:4000]}", COMPILE_SCHEMA)
+    return {"cards": made.get("cards", [])[:8], "transcript": lines}

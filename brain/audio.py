@@ -48,7 +48,7 @@ def decode(data: bytes, max_seconds: int = MAX_SECONDS) -> np.ndarray:
     total = 0
     try:
         resampler = av.AudioResampler(format="s16", layout="mono", rate=RATE)
-        with av.open(io.BytesIO(data), mode="r", format=kind, metadata_errors="ignore",
+        with av.open(io.BytesIO(data), mode="r", format=kind,
                      options={"protocol_whitelist": "pipe"}) as container:
             for count, frame in enumerate(container.decode(audio=0)):
                 # Checked on every frame, since these can change part way through.

@@ -12,7 +12,7 @@ from pathlib import Path
 from fastapi import HTTPException
 from PIL import Image, ImageOps
 
-MAX_SIDE = 1500
+MAX_SIDE = 2000   # small print in phone photos is unreadable below this
 MAX_PAGES = 3
 MAX_PIXELS = 25_000_000
 PDF_TIMEOUT = 30

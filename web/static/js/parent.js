@@ -69,6 +69,9 @@ async function compile(request) {
     setDeck(result.cards, result.engine === "model"
       ? "Cards made by the AI. Please check each one."
       : "Cards made without AI: add picture choices and answer words if you want them.");
+    // Show what was read from a photo, so a parent can spot a wrong reading.
+    el("readBox").hidden = !result.transcript?.length;
+    el("readText").textContent = (result.transcript || []).join("\n");
   } catch (error) {
     el("ingestStatus").textContent = error.message;
   }

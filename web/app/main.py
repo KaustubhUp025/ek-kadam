@@ -85,7 +85,8 @@ def compile_text(body: CompileText, request: Request, x_access_code: str | None 
     if not text:
         raise HTTPException(400, "Add some homework text first.")
     if guard.may_use_ai(x_access_code, _client(request)):
-        made = cards.clean_cards(brain_client.compile_cards(text=text) or [])
+        reply = brain_client.compile_cards(text=text) or {}
+        made = cards.clean_cards(reply.get("cards", []))
         if made:
             return {"cards": made, "engine": "model"}
     return {"cards": cards.compile_offline(text), "engine": "rules"}
@@ -100,12 +101,12 @@ async def compile_file(request: Request, file: UploadFile = File(...),
                                  "here. Paste the questions as text instead.")
     data = await guard.read_limited(file, guard.MAX_UPLOAD)
     images = await run_in_threadpool(ingest.to_images, data)
-    made = cards.clean_cards(
-        await run_in_threadpool(brain_client.compile_cards, "", images) or [])
+    reply = await run_in_threadpool(brain_client.compile_cards, "", images) or {}
+    made = cards.clean_cards(reply.get("cards", []))
     if not made:
         raise HTTPException(502, "The AI could not read questions from this file. "
                                  "It may still be waking up; try again or paste the text.")
-    return {"cards": made, "engine": "model"}
+    return {"cards": made, "engine": "model", "transcript": reply.get("transcript", [])[:30]}
 
 
 @app.post("/api/turn")

@@ -77,7 +77,8 @@ def judge(card: dict, text: str) -> str | None:
     return None if data is None else data.get("state")
 
 
-def compile_cards(text: str = "", images: list[bytes] | None = None) -> list[dict] | None:
+def compile_cards(text: str = "", images: list[bytes] | None = None) -> dict | None:
+    """Return {"cards": [...], "transcript": [...]} or None if the service failed."""
     data = _post("/compile", {"text": text, "images_b64": [
         base64.b64encode(i).decode() for i in images or []]}, COMPILE_TIMEOUT)
-    return None if data is None else data.get("cards")
+    return data

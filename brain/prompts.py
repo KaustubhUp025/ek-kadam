@@ -14,14 +14,28 @@ JUDGE_SCHEMA = {
     "required": ["state"],
 }
 
+TRANSCRIBE_SYSTEM = """You copy homework from a photo. The page may be rotated or photographed at
+an angle. Copy each question or instruction exactly as printed, one per item, in order, with its
+options if it has them. Never invent, guess, complete, translate or answer anything. If you cannot
+read the words reliably, set readable to false and return no lines."""
+
+TRANSCRIBE_SCHEMA = {
+    "type": "object",
+    "properties": {"readable": {"type": "boolean"},
+                   "lines": {"type": "array", "items": {"type": "string"}}},
+    "required": ["readable", "lines"],
+}
+
 COMPILE_SYSTEM = """You turn Indian school homework into question cards for an autistic child.
-The input is a photo of a blackboard, diary or worksheet, or text a parent typed or dictated.
-For every homework question make one card:
+The input is text copied from a photo, or typed or dictated by a parent.
+Make exactly one card for each question that is written there, in order. Never add questions of
+your own and never repeat one. For each card:
 - question_literal: the question as written, in short literal English. No idioms.
 - subject: EVS, Maths, English, Hindi or Homework.
 - ncert_keywords: 3 to 6 topic words.
 - concept_rubric.text: what counts as an attempt. concept_rubric.required: ONE list of words that
-  would appear in a correct answer, in English, Hinglish and Devanagari.
+  would appear in a correct answer but do NOT appear in the question, in English, Hinglish and
+  Devanagari. For a sum, the number answer as digits and as a word.
 - tap_choices: exactly 3 short choices, one sensible and two clearly different. icon is one of
   leaf, moon, cloud, sun, water, food, home, book, number, animal, person, star.
 - scaffolding_ladder.rung_1_highlights: phrases copied exactly from the question.

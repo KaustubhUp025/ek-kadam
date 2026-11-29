@@ -1,6 +1,7 @@
 """Card schema, answer-leak check, and the keyless text-to-card fallback."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -8,7 +9,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field
 
-from .engine import contains_phrase, content_words
+from .engine import contains_phrase, content_words, normalize
 
 SAMPLES = Path(__file__).resolve().parent.parent / "samples"
 
@@ -72,19 +73,34 @@ def leak_warnings(card: dict) -> list[str]:
 def clean_cards(raw: list[dict]) -> list[dict]:
     """Validate model or user cards, drop broken ones and unsafe hint text."""
     out = []
-    for number, item in enumerate(raw or [], start=1):
+    seen: set[str] = set()
+    for item in raw or []:
         if not isinstance(item, dict) or not str(item.get("question_literal", "")).strip():
             continue
+        key = normalize(str(item["question_literal"]))
+        if key in seen:
+            continue
+        seen.add(key)
+        number = len(out) + 1
         item = {**item, "card_id": f"q{number}"}
         try:
             card = Card.model_validate(item).model_dump()
         except ValueError:
             card = blank_card(number, str(item["question_literal"]))
         card["parent_approved"] = False
-        card["tap_choices"] = card["tap_choices"][:3]
+        # Models list the right choice first; a child would learn to tap the first picture.
+        card["tap_choices"] = sorted(card["tap_choices"][:3], key=lambda c: hashlib.sha256(
+            (card["question_literal"] + c["label"]).encode()).hexdigest())
+        # A word already in the question is not evidence of an answer.
+        rubric = card["concept_rubric"]
+        groups = [list(dict.fromkeys(t for t in group
+                                     if not contains_phrase(card["question_literal"], t)))
+                  for group in rubric["required"]]
+        rubric["required"] = [g for g in groups if g]
         ladder = card["scaffolding_ladder"]
         ladder["rung_3_narrow_choices"] = ladder["rung_3_narrow_choices"][:2]
-        if any(w.startswith("The example hint") for w in leak_warnings(card)):
+        repeats = normalize(ladder["rung_2_similar_example"]).startswith(key)
+        if repeats or any(w.startswith("The example hint") for w in leak_warnings(card)):
             ladder["rung_2_similar_example"] = ""
         ladder["rung_1_highlights"] = [h for h in ladder["rung_1_highlights"]
                                        if contains_phrase(card["question_literal"], h)]

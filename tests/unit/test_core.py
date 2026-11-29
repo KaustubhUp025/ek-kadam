@@ -157,3 +157,17 @@ def test_pdf_with_huge_embedded_image_is_refused():
     assert ingest.to_images(pdf_with(400))
     with pytest.raises(HTTPException):
         ingest.to_images(pdf_with(6000))
+
+
+def test_busy_pdf_renderer_replies_503_instead_of_queueing(monkeypatch):
+    from fastapi import HTTPException
+
+    from app import ingest
+    monkeypatch.setattr(ingest, "SLOT_WAIT", 0.05)
+    assert ingest._pdf_slot.acquire(blocking=False)
+    try:
+        with pytest.raises(HTTPException) as refused:
+            ingest.to_images(b"%PDF-1.4 anything")
+        assert refused.value.status_code == 503
+    finally:
+        ingest._pdf_slot.release()

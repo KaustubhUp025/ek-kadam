@@ -16,6 +16,7 @@ MAX_SIDE = 1500
 MAX_PAGES = 3
 MAX_PIXELS = 25_000_000
 PDF_TIMEOUT = 30
+SLOT_WAIT = 2
 _pdf_slot = threading.Semaphore(1)   # one render at a time keeps memory bounded
 
 
@@ -47,10 +48,15 @@ def render_pdf(data: bytes) -> list[bytes]:
 
 
 def _render_isolated(data: bytes) -> list[bytes]:
-    with _pdf_slot:
+    # Never queue for long: waiting requests would hold the server's worker threads.
+    if not _pdf_slot.acquire(timeout=SLOT_WAIT):
+        raise HTTPException(503, "Another PDF is being read. Please try again in a moment.")
+    try:
         done = subprocess.run(
             [sys.executable, "-m", "app.pdf_worker"], input=data, capture_output=True,
             timeout=PDF_TIMEOUT, check=True, cwd=Path(__file__).resolve().parent.parent)
+    finally:
+        _pdf_slot.release()
     return [base64.b64decode(page) for page in json.loads(done.stdout)]
 
 
@@ -62,5 +68,7 @@ def to_images(data: bytes) -> list[bytes]:
         if image.width * image.height > MAX_PIXELS:   # checked before decoding
             raise ValueError("image too large")
         return [_shrink(image)]
+    except HTTPException:
+        raise
     except Exception as error:  # corrupt, unsupported, over a limit, or too slow
         raise HTTPException(400, "This file could not be read. Use a JPG, PNG or PDF.") from error

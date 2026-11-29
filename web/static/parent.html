@@ -11,15 +11,10 @@
 <body>
 <main>
   <header class="welcome">
-    <div class="welcome-copy">
-      <h1 class="brand"><img src="/static/assets/art/logo.svg" alt="">Ek Kadam</h1>
-      <p class="lead">A voice-first homework co-pilot for autistic children. It helps a child finish
-        <b>their own</b> answer and never gives the answer.</p>
-      <span class="pill" id="aiStatus">Checking AI…</span>
-    </div>
-    <div class="pond" data-pond="welcome">
-      <button type="button" class="pond-pause" hidden>Pause motion</button>
-    </div>
+    <h1 class="brand"><img src="/static/assets/art/logo.svg" alt="">Ek Kadam</h1>
+    <span class="pill" id="aiStatus">Checking AI…</span>
+    <p class="lead">A voice-first homework helper for autistic learners of any age. It helps the learner
+      finish <b>their own</b> answer and never gives the answer.</p>
   </header>
   <div class="judge-call">
     <div><b>Judging this? Hear it work.</b><br>A narrated tour, then try to make it answer. No mic or keys.</div>
@@ -27,10 +22,10 @@
   </div>
 
   <nav aria-label="Setup steps">
-    <ol class="journey">
-      <li id="goAdd"><a href="#add">Add homework</a></li>
-      <li id="goCheck"><a href="#preview">Check cards</a></li>
-      <li id="goChild"><a href="#child">Start together</a></li>
+    <ol class="rail journey">
+      <li id="goAdd"><a href="#add"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2ZM4 5v16M12 7v6M9 10h6"/></svg><span class="num">1</span><span class="name">Add homework</span></a><span class="tag"></span></li>
+      <li id="goCheck"><a href="#preview"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><span class="num">2</span><span class="name">Check cards</span></a><span class="tag"></span></li>
+      <li id="goChild"><a href="#child"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7Z"/></svg><span class="num">3</span><span class="name">Start together</span></a><span class="tag"></span></li>
     </ol>
   </nav>
 
@@ -67,7 +62,7 @@
 
   <section class="panel journey-target" id="preview">
     <h2><span class="stepnum"></span>Check every card</h2>
-    <p class="muted">Your child only ever sees words that are on these cards.</p>
+    <p class="muted">The learner only ever sees words that are on these cards.</p>
     <p id="noCards">No cards yet. Load a sample or add homework above.</p>
     <div id="cards"></div>
     <div class="row">
@@ -76,7 +71,7 @@
   </section>
 
   <section class="panel journey-target" id="child">
-    <h2><span class="stepnum"></span>Your child</h2>
+    <h2><span class="stepnum"></span>The learner</h2>
         <fieldset>
           <legend>Who will speak the answers?</legend>
           <p><label><input type="radio" name="speaker" value="under16" id="under16">
@@ -94,7 +89,7 @@
         <p class="note" id="voiceNote" hidden></p>
     <details class="more">
       <summary>More settings: repeated phrases, waiting time, access code, Wispr test</summary>
-        <label for="echo">Phrases your child often repeats (one per line).
+        <label for="echo">Phrases the learner often repeats (one per line).
           Add “= break” to open the break screen.</label>
         <textarea id="echo" rows="3" placeholder="Chhota Bheem time = break"></textarea>
         <label for="patience">How long to wait after they stop: <b id="patienceValue"></b> seconds</label>
@@ -126,6 +121,5 @@
 <script src="/static/js/wispr.js"></script>
 <script src="/static/js/parent.js"></script>
 <script src="/static/js/journey.js"></script>
-<script type="module" src="/static/js/pond.js"></script>
 </body>
 </html>

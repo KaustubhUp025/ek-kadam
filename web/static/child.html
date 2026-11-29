@@ -10,9 +10,8 @@
 <body>
 <main>
   <div class="steps panel">
-    <b>Start</b>
+    <b>Questions</b>
     <div class="track" id="track"></div>
-    <b>Done</b>
   </div>
   <div class="row between">
     <span><span id="stepLabel"></span> · <span id="subject"></span></span>
@@ -46,6 +45,7 @@
       <button type="button" id="without" hidden>Continue without Wispr</button>
       <button type="button" id="typeToggle" aria-expanded="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v10H3ZM7 11h.01M11 11h.01M15 11h.01M8 14h8"/></svg>Type instead</button>
     </div>
+    <div class="voicebar" id="voicebar" hidden aria-hidden="true"><span></span></div>
     <p id="status" role="status"></p>
     <p class="heard" id="heard" hidden></p>
     <div class="choices" id="choices" hidden></div>

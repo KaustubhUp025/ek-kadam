@@ -61,7 +61,6 @@ function showPath(found) {
         : stage.id === "model" ? stage.detail() : status === "skipped" ? "Not reached" : ""),
       verdict ? make("span", { class: "verdict" }, verdict) : null));
   });
-  window.dispatchEvent(new CustomEvent("ek:path", { detail: { fired } }));   // the 3D pond (js/pond.js)
 }
 
 function question(card, marks) {
@@ -232,8 +231,38 @@ async function run(card, { heard, cleaned = "", final = false, phrases = [], spo
   return null;
 }
 
-// The pond ripples while the page is listening (a state, not the microphone level).
-const listening = (on) => window.dispatchEvent(new CustomEvent("ek:listening", { detail: { on } }));
+// While "Say it yourself" listens, a bar follows the microphone level. If the level cannot be
+// read, speech recognition still works without it.
+let meter = null;
+async function listening(on) {
+  meter?.stop();
+  meter = null;
+  el("speakBar").hidden = true;
+  if (!on || !navigator.mediaDevices?.getUserMedia) return;
+  const mine = (meter = { stop() { this.stopped = true; } });
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return; }
+  const context = new AudioContext();
+  const analyser = context.createAnalyser();
+  analyser.fftSize = 1024;
+  context.createMediaStreamSource(stream).connect(analyser);
+  const samples = new Float32Array(analyser.fftSize);
+  const bar = el("speakBar").firstElementChild;
+  const timer = setInterval(() => {
+    analyser.getFloatTimeDomainData(samples);
+    let sum = 0;
+    for (const sample of samples) sum += sample * sample;
+    bar.style.transform = `scaleX(${Math.min(1, Math.max(0.04, Math.sqrt(sum / samples.length) * 14))})`;
+  }, 100);
+  mine.stop = () => {
+    clearInterval(timer);
+    stream.getTracks().forEach((track) => track.stop());
+    context.close().catch(() => {});
+    bar.style.transform = "";
+  };
+  if (mine.stopped || meter !== mine) { mine.stop(); return; }
+  el("speakBar").hidden = false;
+}
 
 // Optional real voice for adults trying the page. The chips work without it.
 function setUpSpeech() {

@@ -5,9 +5,14 @@
   const update = () => {
     const boxes = [...cards.querySelectorAll("input[type=checkbox]")];
     const checked = boxes.length > 0 && boxes.every((box) => box.checked);
-    el("goAdd").classList.toggle("done", boxes.length > 0);
-    el("goCheck").classList.toggle("done", checked);
-    el("goChild").classList.toggle("next", checked);
+    const mark = (id, state) => {
+      el(id).className = state;
+      el(id).querySelector(".tag").className = `tag ${state}`;
+      el(id).querySelector(".tag").textContent = { done: "Done", now: "Now", next: "Next" }[state];
+    };
+    mark("goAdd", boxes.length ? "done" : "now");
+    mark("goCheck", checked ? "done" : boxes.length ? "now" : "next");
+    mark("goChild", checked ? "now" : "next");
   };
   new MutationObserver(update).observe(cards, { childList: true, subtree: true });
   cards.addEventListener("change", update);

@@ -100,7 +100,8 @@ function showHint() {
 function render() {
   el("track").textContent = "";
   deck.forEach((_, i) => el("track").append(
-    make("span", { class: i === index ? "now" : log[i]?.answer ? "done" : "" })));
+    make("span", { class: i === index ? "now" : log[i]?.answer ? "done" : "" },
+      make("b", {}, String(i + 1)), make("small", {}, i === index ? "Now" : log[i]?.answer ? "Done" : "Next"))));
   el("stepLabel").textContent = `Step ${index + 1} of ${deck.length}`;
   el("subject").textContent = card().subject;
   el("captured").hidden = true;
@@ -125,14 +126,19 @@ function render() {
 function showCaptured(answer) {
   el("answering").hidden = true;
   el("captured").hidden = false;
+  el("hint").hidden = true;      // the hint has done its job
   el("answerText").textContent = answer;
   el("next").textContent = index === deck.length - 1 ? "Finish ✓" : "Next question →";
 }
 
+let listeningUi = false;    // true from Start speaking until the turn ends
+
 function setListening(on) {
+  listeningUi = on;
   el("start").hidden = on || !canListen();
   el("done").hidden = !on;
-  el("done").classList.toggle("listening", on);
+  el("voicebar").hidden = !on;
+  el("voicebar").firstElementChild.style.transform = "";
 }
 
 function endListening() {
@@ -151,7 +157,7 @@ async function checkAi() {
     aiReady = ai === "ready";
     aiWaking = ai === "waking";
   } catch { aiReady = false; aiWaking = false; }
-  if (!listener) {
+  if (!listener && !listeningUi) {   // never bring Start back while a turn is starting
     el("start").hidden = !canListen();
     if (!canListen()) showTyping(true);
   }
@@ -413,7 +419,20 @@ function wire() {
   el("resume").onclick = () => { el("break").hidden = true; render(); el("start").focus(); };
   el("mute").onclick = (e) => { if (toggle(e.target)) Voice.stop(); };
   el("slower").onclick = (e) => toggle(e.target);
-  el("still").onclick = (e) => document.body.classList.toggle("still", toggle(e.target));
+  el("still").onclick = (e) => {
+    const on = toggle(e.target);
+    document.body.classList.toggle("still", on);
+    store.set("still", on);
+  };
+  if (store.get("still", false)) {     // Freeze motion is remembered
+    el("still").setAttribute("aria-pressed", "true");
+    document.body.classList.add("still");
+  }
+  // The voice bar follows the speaker's level; nothing else on this screen moves by itself.
+  window.addEventListener("ek:level", ({ detail }) => {
+    if (!listener) return;
+    el("voicebar").firstElementChild.style.transform = `scaleX(${Math.min(1, Math.max(0.04, detail.level * 14))})`;
+  });
   holdToLeave(el("grownups"));
   window.addEventListener("focus", () => { if (listener) focusDictation(); });
   if (!thirdParty) {

@@ -1,139 +1,123 @@
 ---
 name: Ek Kadam
-description: A pond with stepping stones. Calm for the child, alive for the adults.
+description: Plain by default. Labelled steps, calm colours, and nothing that moves by itself.
 colors:
-  water-900: "#0b3a43"
-  water-700: "#12636a"
-  water-500: "#23918f"
-  water-200: "#bce5df"
-  water-50: "#ecf8f6"
-  marigold-500: "#f6b22e"
-  marigold-100: "#ffefc6"
-  lotus-500: "#ee6f86"
-  leaf-500: "#4c9a66"
-  stone-400: "#c3b49a"
+  bg: "#f7f7f4"
   surface: "#ffffff"
-  ink: "#0e2a33"
-  ink-soft: "#3d5a63"
+  ink: "#1c2529"
+  ink-soft: "#4a565b"
+  line: "#d5d9d3"
+  action: "#2e6560"
+  done-bg: "#ddebdf"
+  done-ink: "#1f5130"
+  now-bg: "#fbebc8"
+  now-ink: "#5c3d05"
+  now-line: "#a86f0c"
 typography:
-  display: { fontFamily: "Baloo 2", fontWeight: 800, lineHeight: 1.08 }
-  title: { fontFamily: "Baloo 2", fontSize: "1.6rem", fontWeight: 800 }
-  body: { fontFamily: "Atkinson Hyperlegible", fontSize: "1.0625rem", lineHeight: 1.55 }
-rounded: { s: "12px", m: "18px", l: "28px", pill: "999px" }
+  display: { fontFamily: "Lexend", fontWeight: 600, lineHeight: 1.25, letterSpacing: "-0.01em" }
+  body: { fontFamily: "Lexend", fontSize: "1.0625rem", fontWeight: 400, lineHeight: 1.6 }
+rounded: { s: "10px", m: "14px", l: "20px", pill: "999px" }
 spacing: { 1: "4px", 2: "8px", 3: "12px", 4: "16px", 5: "24px", 6: "32px", 7: "48px", 8: "72px" }
 ---
 
 # Ek Kadam design system
 
-Structure follows the SBB design system (foundations, components, templates, governance);
-method follows Impeccable. Values live in `web/static/tokens.css`.
+Ek Kadam ("one step") is a voice homework helper for autistic learners of any age. Its design
+follows the published guidance below. No autistic person has reviewed this design yet.
+Values live in `web/static/tokens.css`.
 
 ## Overview
 
-"Ek kadam" means one step. The product is a pond: water holds the page, stones mark progress
-and decisions, a marigold light is "where we are now".
+One question at a time, and one step at a time. Every step is a tile with an icon, a number,
+a word and a status word (Done, Now, Next). Pages are dark text on a warm off-white, with no
+textures, illustrations behind text, or scenery.
 
-Two tiers share the same tokens:
+## What the design rests on
 
-| | Showcase (`/`, `/judge`) | Calm (`/child`) |
+| Rule | Source | Strength |
 |---|---|---|
-| Visitor | An adult deciding or setting up | An autistic child working |
-| Depth | Real 3D pond | CSS stones, no WebGL |
-| Motion | Continuous, pausable | Only after an action or state change |
-| Large saturated fields | Yes (deep water) | No |
+| No textured backgrounds, moving images or decoration; icons with words; display choices | [Raymaker et al. 2019](https://doi.org/10.1089/aut.2018.0020), co-designed with autistic adults | Strongest web evidence found; one site, US adults |
+| User control of movement; nothing flashing or moving unexpectedly; no time limits | [W3C, Making Content Usable](https://www.w3.org/TR/coga-usable/) | Expert consensus |
+| Plain, literal wording | Kalandadze et al. 2018 meta-analysis (figurative language is harder for many autistic people) | Moderate; read as a summary |
+| Very saturated colour avoided | [Jiang and Liu 2025](https://doi.org/10.1007/s10803-025-07100-7), eye tracking, 34 children aged 6 to 16 | Small, not replicated |
+| Busy pages avoided | [Eye-tracking study](https://doi.org/10.1007/s10209-020-00708-9), 19 autistic adults | Small |
+
+We found no evidence that realistic 3D scenery or water calms autistic people on a screen, so
+the app has none. Research notes: `research_notes/inclusive_education/autism_design/` in the
+project folder (not in this repository).
 
 ## Colors
 
-| Role | Token | Use |
+| Role | Tokens | Use |
 |---|---|---|
-| Water | `water-900` to `water-50` | Structure, primary actions, done |
-| Marigold | `marigold-*` | Now, chosen, decided, gentle notes |
-| Lotus | `lotus-*` | Flowers and the notebook margin only. Never an error colour |
-| Leaf | `leaf-500` | Lily pads |
-| Stone | `stone-*` | Not yet reached |
-| Ink | `ink`, `ink-soft` | Text; WCAG AA on every surface it sits on |
+| Page and surfaces | `bg`, `surface`, `sunk`, `line` | Structure |
+| Text | `ink`, `ink-soft` | AA contrast or better on every surface |
+| Action | `action`, `action-deep`, `action-soft` | Buttons and links; one action colour only |
+| Done | `done-bg`, `done-ink` | Finished steps, always with the word "Done" |
+| Now | `now-bg`, `now-ink`, `now-line` | The current step, with an outline and the word "Now" |
 
 There is no red "wrong" state: an answer is never marked.
 
 ## Typography
 
-Baloo 2 (Latin and Devanagari) for headings, questions and captured answers. Atkinson
-Hyperlegible for everything read or pressed. Both self-hosted, OFL. The child's question is
-`--text-2xl`; body text never drops below `--text-s`.
+- Lexend for headings and text (on trial; its reading benefit is not proven). The previous pair,
+  Baloo 2 headings and Atkinson Hyperlegible text, stays available as `:root.type-classic`.
+- Noto Sans Devanagari for Hindi in both.
+- Headings 600, never heavier. Body 17px, line height 1.6. Step numbers use tabular figures.
 
 ## Layout
 
-- Widths: `--page-narrow` (setup, child, sheet), `--page-wide` (judge). Text measure `--measure`.
-- Spacing on a 4px base. Tight inside a group, generous between groups.
-- Child screen: positions never move between questions.
-- Breakpoints: 860px (judge stacks), 720px (header stacks), 480px (phone).
+- Widths: `--page-narrow` (setup, learner screen, sheet), `--page-wide` (judge page).
+- Step rails run across on wide screens and down on screens under 600px.
+- The learner screen keeps every control in the same place from question to question.
 
 ## Elevation & Depth
 
-- `--shadow-1` surfaces, `--shadow-2` heroes. Soft, offset, never a glow.
-- `--shade` is the soft second shadow under a stone.
-- Pressable things have a solid lower edge (`--edge`) and sink 3px when pressed, like a pebble.
-- Stones have a darker lower edge; the current one sits higher.
+One soft shadow (`--shadow-1`) for surfaces on the page. Nothing else has depth.
 
 ## Shapes
 
-Buttons are pills, surfaces `--radius-l`, fields `--radius-s`, progress and decision marks
-`--radius-stone`.
+Buttons and tiles `--radius-s` to `--radius-m`, panels `--radius-l`, tags and chips pills.
 
 ## Components
 
 | Category | Component | Rule |
 |---|---|---|
-| Action | Button, primary button, mic | One primary per view. At least 44px |
-| Container | Panel, question card, statement | Never a card inside a card |
-| Display | Notebook (ruled), table, trail | Ruled lines only where a child copies writing |
-| Form | Text, textarea, choice, drop zone | Visible label; drop zone lifts its arrow on drag |
-| Indicator | Progress stones, verdict, note, pill | State is also said in words or shape, not colour alone |
-| Navigation | Top bar, setup path | The setup path is a real sequence, so it may be numbered |
-| Navigation | Tour bar (`judge-tour.css`) | Fixed to the bottom while the narrated tour plays; caption, Pause, Skip, Close. The path pond shrinks and names only the deciding rule |
-| Brand | Logo, wordmark, pond | The pond is decoration plus a picture of the decision |
-| Signature | Decision pond (`js/pond.js`) | One stone per engine rule, in engine order; the light stops at the rule that decided. The text list is the record |
+| Navigation | Step rail (`.rail`) | Icon, number, word, status tag. Used for the homework steps, the setup path and the tour |
+| Indicator | Status tag (`.tag`) | Done, Now or Next as a word, never colour alone |
+| Indicator | Question tiles (`/child`) | Number plus Done, Now or Next |
+| Indicator | Voice bar (`.voicebar`) | Follows the speaker's microphone level; hidden by Freeze motion |
+| Display | Decision list (`#path`) | Numbered rules in engine order; the rule that decided says Now |
+| Display | Notebook (`.ruled`) | Ruled lines only where a learner copies writing |
+| Action | Button, primary button | One primary per view; at least 44px tall |
 
 ## Motion
 
-| Token | Use |
-|---|---|
-| `--dur-1` 120ms | Press |
-| `--dur-2` 220ms | State change |
-| `--dur-3` 450ms | Something appears |
-| `--dur-4` 600ms | A stone settles |
+Nothing moves by itself. Three things may move, each only after something happens:
 
-Easing is `--ease-out`. No bounce, elastic, flashing or countdowns.
+1. the "Now" outline when a step changes (250ms ease-out);
+2. the decision list lighting in order after a press;
+3. the voice bar while someone speaks.
 
-Child screen: the current stone settles, choices surface one after another, a captured answer
-drops a stone with one ring. The only loop is the slow "listening" breathe. "Freeze motion" and
-reduced motion stop all of it.
-
-Adult pages: drifting water, a light walking the stones, pointer parallax, tap to ripple,
-scroll-linked entrances. Every pond has "Pause motion"; reduced motion starts paused; rendering
-stops when off screen. Without WebGL the still picture and the text list remain.
-
-## Accessibility
-
-- AA contrast, visible marigold focus ring, keyboard reach for every control.
-- 3D canvases are hidden from screen readers; nothing is only in 3D.
-- Voice is never required.
+Freeze motion (remembered across reloads) and the system's reduced-motion setting stop all of it.
+Small studies suggest visual voice feedback can help some autistic children; it has not been
+tested in this app.
 
 ## Content
 
-Plain words. Name the action on the control. Say what happened and what to do next. Never
-praise or grade an answer. Claim only what was tested.
+Plain, literal words. Name the action on the control ("Try it yourself", "Play the tour (sound)").
+Say when sound will play. Address the learner as "you"; say "the learner" to adults. Never praise
+or grade an answer. Claim only what was tested.
 
 ## Do's and Don'ts
 
-Do: use tokens; keep one standout action; test both tiers at 1366x768 and 400px.
+Do: use tokens; keep one standout action; test at 1366x768 and 400px; keep words next to icons.
 
-Don't: add motion to the child screen that no action caused; load anything from another host;
-add WebGL to `/child`; use red for a child's answer; add streaks, scores or timers.
+Don't: add scenery, textures or ambient animation; load anything from another site; use red for
+an answer; add streaks, scores or timers.
 
 ## Governance
 
-A new component or token must be reusable, carry no business logic, and work in its tier.
-Change `tokens.css` and this file together.
-
-Third party: Three.js 0.170.0 (MIT), vendored in `web/static/vendor/`.
+A new component or token must be reusable, carry no business logic and follow the motion rule.
+Change `tokens.css` and this file together. Fonts and their licences are listed in
+`web/static/assets/fonts/README.txt`.

@@ -53,6 +53,8 @@ class Listener {
     for (const sample of this.samples) sum += sample * sample;
     const level = Math.sqrt(sum / this.samples.length);
     const speaking = level > Math.max(0.015, this.floor * 2.5);
+    // For the voice bar: how far above the room's noise the voice is.
+    window.dispatchEvent(new CustomEvent("ek:level", { detail: { level: Math.max(0, level - this.floor), speaking } }));
     if (speaking) {
       this.heardSpeech = true;
       this.quietSince = performance.now();

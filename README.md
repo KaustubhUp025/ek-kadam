@@ -92,6 +92,14 @@ verifiable parental consent step, which India's data protection law will require
 launch. The session sheet is a record
 of how the child worked, not an assessment or diagnosis.
 
+## Credits
+
+- Fonts: Lexend, Atkinson Hyperlegible, Baloo 2 and Noto Sans Devanagari, all under the SIL Open
+  Font License (see `web/static/assets/fonts/README.txt`).
+- The pond illustration (`web/static/assets/art/pond.webp`) was made for this project with an AI
+  image model. Icons and picture cards are drawn in this project's own SVG.
+- Design rules and the research behind them: `DESIGN.md`.
+
 ## Tests
 
 ```bash

@@ -5,6 +5,9 @@ let paused = null;      // a promise while paused
 let unpause = null;
 let skipping = false;
 
+// The step rail follows the tour (js/rail.js). 0 clears it.
+const railStep = (step) => window.dispatchEvent(new CustomEvent("ek:step", { detail: { step } }));
+
 function tourCaption(who, text) {
   el("tourWho").textContent = who;
   el("tourText").textContent = text;
@@ -39,6 +42,7 @@ function stopTour() {
   Voice.stop();
   el("tourBar").hidden = true;
   document.body.classList.remove("touring");
+  railStep(0);
 }
 
 // The same notes the child screen keeps, so the session sheet can show them.
@@ -106,8 +110,10 @@ async function startTour() {
     if (moment.card !== shown) {
       shown = moment.card;
       resetLab(card);
+      railStep(1);
       await tourSay(mine, "app", card.question_literal, "App asks");
     }
+    railStep(moment.step || 2);
     await tourSay(mine, "narrator", moment.before, "Narrator");
     await tourSay(mine, "child", moment.heard, "Child (simulated)");
     if (!alive()) return;
@@ -126,6 +132,7 @@ async function startTour() {
   if (!alive()) return;
   skipping = false;
   showSummary(log);
+  railStep(5);
   el("tourStep").textContent = "Done";
   el("tourSummary").scrollIntoView({ block: "start" });
   await tourSay(mine, "narrator", script.outro, "Narrator");

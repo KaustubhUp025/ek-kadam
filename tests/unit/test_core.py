@@ -205,3 +205,32 @@ def test_model_cards_are_deduplicated_shuffled_and_cleaned():
         other = {**raw, "question_literal": f"Why do plants need sunlight {n}?"}
         firsts.add(cards.clean_cards([other])[0]["tap_choices"][0]["label"])
     assert len(firsts) > 1   # the first choice is not always the same one
+
+
+PAGE = ["NAME: ______ DATE: ______", "EXTERNAL PARTS OF A FLOWER",
+        "Use the words in the table below to label the picture of the flower.",
+        "| Petals | Stamen | Filament |"]
+
+
+def test_photo_cards_must_come_from_the_page():
+    invented = cards.blank_card(1, "What is the male reproductive part of the flower?")
+    real = cards.blank_card(2, "Use the words in the table to label the flower picture.")
+    made, copied = cards.cards_from_page([invented, real], PAGE)
+    assert [c["question_literal"] for c in made] == [real["question_literal"]] and not copied
+    assert made[0]["card_id"] == "q1"
+
+
+def test_page_instructions_are_copied_when_every_card_is_invented():
+    invented = cards.blank_card(1, "What is the female reproductive part of the flower?")
+    made, copied = cards.cards_from_page([invented], PAGE)
+    assert copied and [c["question_literal"] for c in made] == [PAGE[2]]
+
+
+def test_unreadable_page_gives_no_cards():
+    made, _ = cards.cards_from_page([cards.blank_card(1, "How do you cook rice?")], [])
+    assert made == []
+
+
+def test_hindi_page_is_not_compared_word_by_word():
+    card = cards.blank_card(1, "Why do plants need sunlight?")
+    assert cards.on_the_page(card["question_literal"], ["पौधों को धूप क्यों चाहिए?"])

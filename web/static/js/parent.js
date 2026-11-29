@@ -66,9 +66,15 @@ async function compile(request) {
   el("ingestStatus").textContent = "Making cards… a sleeping AI can take a minute or two to wake.";
   try {
     const result = await request();
-    setDeck(result.cards, result.engine === "model"
-      ? "Cards made by the AI. Please check each one."
-      : "Cards made without AI: add picture choices and answer words if you want them.");
+    const messages = {
+      model: "Cards made by the AI. Please check each one.",
+      page: "The AI's questions were not on your page, so these cards copy the page's own " +
+        "words. Add picture choices and answer words if you want them.",
+      rules: "Cards made without AI: add picture choices and answer words if you want them.",
+    };
+    const dropped = result.dropped
+      ? ` Left out ${result.dropped} card(s) that did not match the page.` : "";
+    setDeck(result.cards, messages[result.engine] + dropped);
     // Show what was read from a photo, so a parent can spot a wrong reading.
     el("readBox").hidden = !result.transcript?.length;
     el("readText").textContent = (result.transcript || []).join("\n");

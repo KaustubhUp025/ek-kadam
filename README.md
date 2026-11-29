@@ -43,8 +43,21 @@ only returns a state label.
 
 Without it (the default above) the app uses its rules engine and Chrome's speech recognition,
 which sends audio to Google. Photo and PDF reading need the GPU service; pasted or dictated text
-still becomes editable cards. The GPU service (Qwen 2.5 VL and faster-whisper on Cloud Run) is in
-progress.
+still becomes editable cards.
+
+The AI service is optional and private: Qwen 2.5 VL (7B) and faster-whisper `large-v3-turbo` on a
+Cloud Run L4 GPU, deployed with `deploy/deploy.sh` (needs your own Google Cloud project, costs
+money while running). Only the web service may call it, and AI features need an access code.
+It sleeps when unused, so the first request can wait one to two minutes; turns use the rules
+engine until it is ready.
+
+### What we have and have not tested
+
+Tested with computer-generated voices, not children: speech to text, answer judging (including
+Hinglish and Devanagari text) and the merge with Wispr's cleaned text. Photo reading was tried on
+three web images: a tilted exam paper was reported unreadable, and worksheets need the parent's
+check. Always compare the "What the AI read" box with the page, and fix the answer words on each
+card.
 
 ## Privacy
 

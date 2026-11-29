@@ -102,11 +102,14 @@ async def compile_file(request: Request, file: UploadFile = File(...),
     data = await guard.read_limited(file, guard.MAX_UPLOAD)
     images = await run_in_threadpool(ingest.to_images, data)
     reply = await run_in_threadpool(brain_client.compile_cards, "", images) or {}
-    made = cards.clean_cards(reply.get("cards", []))
+    transcript = reply.get("transcript", [])[:30]
+    proposed = cards.clean_cards(reply.get("cards", []))
+    made, copied = cards.cards_from_page(proposed, transcript)
     if not made:
         raise HTTPException(502, "The AI could not read questions from this file. "
                                  "It may still be waking up; try again or paste the text.")
-    return {"cards": made, "engine": "model", "transcript": reply.get("transcript", [])[:30]}
+    return {"cards": made, "engine": "page" if copied else "model", "transcript": transcript,
+            "dropped": 0 if copied else len(proposed) - len(made)}
 
 
 @app.post("/api/turn")

@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field
 
-from .engine import contains_phrase, content_words, normalize
+from .engine import contains_phrase, content_words, normalize, stem
 
 SAMPLES = Path(__file__).resolve().parent.parent / "samples"
 
@@ -135,6 +135,38 @@ def blank_card(number: int, question: str) -> dict:
 
 def compile_offline(text: str) -> list[dict]:
     return [blank_card(i, q) for i, q in enumerate(split_questions(text), start=1)]
+
+
+_INSTRUCTION = re.compile(
+    r"(?i)^(why|what|how|when|where|which|who|name|write|use|place|label|match|circle|fill|draw|"
+    r"list|count|colou?r|tick|read|add|solve|find|complete|choose|make)\b")
+
+
+def on_the_page(question: str, transcript: list[str]) -> bool:
+    """True when nearly all of a question's words are in the text read from the photo."""
+    page = " ".join(transcript)
+    letters = [c for c in page if c.isalpha()]
+    if not letters:
+        return False
+    if sum(c.isascii() for c in letters) < len(letters) / 2:
+        return True   # cards are in English, so a Hindi page cannot be compared word by word
+    seen = {stem(w) for w in content_words(page)}
+    words = {stem(w) for w in content_words(question)}
+    return bool(words) and len(words & seen) >= 0.8 * len(words)
+
+
+def cards_from_page(made: list[dict], transcript: list[str]) -> tuple[list[dict], bool]:
+    """Keep only cards whose question is on the page. A model may invent questions for a
+    worksheet that has none. If nothing is left, copy the page's own instructions instead.
+    Returns (cards, copied)."""
+    kept = [c for c in made if on_the_page(c["question_literal"], transcript)]
+    if kept:
+        return [{**c, "card_id": f"q{i}"} for i, c in enumerate(kept, start=1)], False
+    lines = [re.sub(r"^\s*(?:\d{1,2}|[a-z])[\.\)]\s*", "", line).strip() for line in transcript]
+    asked = [line for line in lines if len(line.split()) >= 3 and "|" not in line
+             and not re.match(r"(?i)(name|date|class|roll)\b[^?]*(:|__)", line)   # form blanks
+             and (line.endswith("?") or _INSTRUCTION.match(line))]
+    return [blank_card(i, q) for i, q in enumerate(asked[:6], start=1)], True
 
 
 def load_samples() -> list[dict]:

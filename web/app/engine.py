@@ -1,6 +1,7 @@
 """Five-state turn controller.
 
-Order matters: help request -> echo -> rubric match -> (optional) model -> rules.
+Order matters: help request -> parent phrase -> wants to stop -> echo -> rubric match
+-> (optional) model -> rules.
 The engine only returns a state label. Every word a child sees comes from the
 parent-approved card, never from a model.
 """
@@ -37,12 +38,25 @@ HELP_PATTERNS = [
     r"^\s*tell me\b",
     r"\bwhat\s+is\s+the\s+answer\b",
     r"\banswer\s+kya\b",
+    r"\b(say|speak|read\s+out)\s+(me\s+)?(the\s+)?answer\b",
+    r"\b(answer\s+(please|plz|pls)|(please|plz|pls)\s+answer)\b",
+    r"\bwhat'?s\s+the\s+answer\b",
+    r"\b(say|do)\s+it\s+for\s+me\b",
+    r"\b(aap|tum)\s+(hi\s+)?(batao|bataiye|bolo|boliye)\b",
     r"\b(solve|kar)\s+(it\s+)?(kar\s*do|do)\b",
     r"\bsolve\s+(it|this|kar)\b",
     r"\b(help\s+me|help\s+karo|madad)\b",
     r"\b(i\s+don'?t\s+know|nahi\s+pata|nahin\s+pata|pata\s+nahi)\b",
     r"(बता\s*(दो|ओ|दीजिए)|जवाब\s+बता|मदद|पता\s+नहीं|नहीं\s+पता)",
 ]
+
+# Only when the whole utterance is one of these: "nahi, tap band karna" is an answer.
+STOPPING = {"stop", "stop it", "no more", "i don't want to", "i don't want to do this",
+            "i dont want to", "i dont want to do this", "i am tired", "i'm tired", "im tired",
+            "thak gaya", "thak gayi", "main thak gaya", "main thak gayi", "mujhe neend aa rahi hai",
+            "बस", "मैं थक गया", "मैं थक गई"}
+REFUSING = {"no", "nahi", "nahin", "nahi nahi", "mujhe nahi karna", "nahi karna", "नहीं",
+            "नहीं करना", "मुझे नहीं करना"}
 
 NUMBER_WORDS = {
     "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
@@ -54,7 +68,7 @@ NUMBER_WORDS = {
 def normalize(text: str) -> str:
     """Lowercase and strip punctuation, keeping Devanagari vowel signs."""
     kept = []
-    for ch in unicodedata.normalize("NFC", text or "").lower():
+    for ch in unicodedata.normalize("NFC", text or "").replace("’", "'").lower():
         category = unicodedata.category(ch)
         kept.append(ch if category[0] in "LMN" or ch in " '" else " ")
     return " ".join("".join(kept).split())
@@ -82,6 +96,12 @@ def contains_phrase(text: str, phrase: str) -> bool:
 def is_help_request(text: str) -> bool:
     plain = normalize(text)
     return any(re.search(p, plain) for p in HELP_PATTERNS)
+
+
+def refusal(text: str) -> str | None:
+    """"break" for stop or tired, "choices" for a bare no, else None."""
+    said = " ".join(t for t in tokens(text) if t not in FILLERS)
+    return "break" if said in STOPPING else "choices" if said in REFUSING else None
 
 
 def rubric_hits(card: dict, text: str) -> list[str]:
@@ -159,6 +179,12 @@ def classify(card: dict, text: str, echo_phrases: list[dict] | None = None,
     phrase = matched_phrase(text, echo_phrases or [])
     if phrase:
         return result(ECHOLALIA, "parent_phrase", phrase.get("action", "choices"))
+    wants_out = refusal(text)
+    if wants_out and not rubric_hits(card, text):
+        # Never keep it as the answer. While they may still be talking, wait.
+        if not final:
+            return result(THINKING, "rules")
+        return result(ECHOLALIA, "refusal", wants_out)
     if echo_overlap(card, text) >= ECHO_THRESHOLD and not adds_new_idea(card, text):
         if is_stumbling_start(card, text):
             return result(THINKING, "stumble")

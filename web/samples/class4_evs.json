@@ -13,13 +13,13 @@
       },
       "tap_choices": [
         { "label": "To make food", "icon": "leaf" },
-        { "label": "To sleep at night", "icon": "moon" },
-        { "label": "To drink rain", "icon": "cloud" }
+        { "label": "To stay warm", "icon": "sun" },
+        { "label": "To drink water", "icon": "water" }
       ],
       "scaffolding_ladder": {
         "rung_1_highlights": ["green plants", "need", "sunlight"],
         "rung_2_similar_example": "We need a gas flame to cook dal. A plant also needs something to do its kitchen work.",
-        "rung_3_narrow_choices": ["To make food", "To sleep at night"]
+        "rung_3_narrow_choices": ["To make food", "To stay warm"]
       },
       "parent_approved": true
     },
@@ -33,14 +33,14 @@
         "required": [["tap", "nal", "band", "bucket", "balti", "leak", "reuse", "mug", "नल", "बंद", "बाल्टी"]]
       },
       "tap_choices": [
-        { "label": "Close the tap", "icon": "water" },
-        { "label": "Leave the tap open", "icon": "cloud" },
-        { "label": "Wash the road daily", "icon": "home" }
+        { "label": "Use a bucket", "icon": "water" },
+        { "label": "Use a hose pipe", "icon": "leaf" },
+        { "label": "Wash the car daily", "icon": "home" }
       ],
       "scaffolding_ladder": {
         "rung_1_highlights": ["save water", "home"],
         "rung_2_similar_example": "To save electricity, we switch off a fan when nobody is in the room. Think about water like that.",
-        "rung_3_narrow_choices": ["Close the tap", "Leave the tap open"]
+        "rung_3_narrow_choices": ["Use a bucket", "Use a hose pipe"]
       },
       "parent_approved": true
     },

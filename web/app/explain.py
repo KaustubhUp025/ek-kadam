@@ -41,7 +41,7 @@ def explain(card: dict, text: str, phrases: list[dict] | None = None, final: boo
     matched = engine.matched_phrase(text, phrases or [])
     if source == "rubric":
         fired = "idea"
-    elif source == "parent_phrase":
+    elif source in {"parent_phrase", "refusal"}:
         fired = "phrase"
     elif source in {"question_repeat", "stumble"}:
         fired = "echo"

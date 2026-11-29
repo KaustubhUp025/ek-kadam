@@ -26,6 +26,7 @@ OLLAMA = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
 MODEL = os.getenv("VL_MODEL", "qwen2.5vl:7b")
 WHISPER_DIR = os.getenv("WHISPER_DIR", "/models/whisper")
 LANGUAGE = os.getenv("WHISPER_LANGUAGE") or None   # None lets Whisper detect it
+MAX_SECONDS = 45
 
 app = FastAPI(title="Ek Kadam brain", docs_url=None, redoc_url=None)
 state = {"whisper": None, "llm": False, "error": ""}
@@ -89,18 +90,42 @@ class Speech(BaseModel):
     hints: list[str] = Field(default_factory=list, max_length=30)
 
 
+def recorded_audio(data: bytes):
+    """Decode only what a browser records, and keep at most MAX_SECONDS of it.
+
+    The media library can open many formats, some of which fetch other files or
+    addresses, so anything else is refused before it gets there.
+    """
+    known = (data[:4] in (b"\x1a\x45\xdf\xa3", b"OggS")        # WebM, Ogg
+             or (data[:4] == b"RIFF" and data[8:12] == b"WAVE")
+             or data[4:8] == b"ftyp")                           # MP4
+    if not known:
+        raise HTTPException(415, "unsupported audio")
+    from faster_whisper.audio import decode_audio
+
+    try:
+        return decode_audio(io.BytesIO(data), sampling_rate=16000)[: MAX_SECONDS * 16000]
+    except Exception as error:
+        raise HTTPException(400, "unreadable audio") from error
+
+
 @app.post("/stt")
 def stt(body: Speech):
     if state["whisper"] is None:
         raise HTTPException(503, "loading")
+    samples = recorded_audio(decode(body.audio_b64))
     words = ", ".join(h[:60] for h in body.hints if h)
-    with whisper_lock:
+    if not whisper_lock.acquire(timeout=10):
+        raise HTTPException(503, "busy")
+    try:
         segments, info = state["whisper"].transcribe(
-            io.BytesIO(decode(body.audio_b64)), language=LANGUAGE, vad_filter=True,
+            samples, language=LANGUAGE, vad_filter=True,
             condition_on_previous_text=False, beam_size=3,
             initial_prompt=f"Umm, uh... school homework in Hinglish. {words}"[:400])
-        segments = [s for s in segments if s.start < 45]
-    return {"text": " ".join(s.text.strip() for s in segments), "language": info.language}
+        text = " ".join(s.text.strip() for s in segments)
+    finally:
+        whisper_lock.release()
+    return {"text": text, "language": info.language}
 
 
 class Judge(BaseModel):

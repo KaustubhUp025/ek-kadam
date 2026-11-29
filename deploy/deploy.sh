@@ -21,8 +21,13 @@ brain() {
   setup
   gcloud builds submit brain --project "$PROJECT" --region "$REGION" --tag "$REPO/brain" \
     --machine-type e2-highcpu-8 --disk-size 100 --timeout 3600s
+  # The models process untrusted photos and audio, so they run as an account with no roles.
+  local brain_sa="ek-kadam-brain@$PROJECT.iam.gserviceaccount.com"
+  gcloud iam service-accounts describe "$brain_sa" --project "$PROJECT" >/dev/null 2>&1 ||
+    gcloud iam service-accounts create ek-kadam-brain --project "$PROJECT"
   # Max one instance and scale to zero keep the bill bounded. No public access.
   gcloud run deploy ek-kadam-brain --project "$PROJECT" --region "$REGION" \
+    --service-account "$brain_sa" \
     --image "$REPO/brain" --gpu 1 --gpu-type nvidia-l4 --no-gpu-zonal-redundancy \
     --cpu 4 --memory 16Gi --no-cpu-throttling --min-instances 0 --max-instances 1 \
     --concurrency 4 --timeout 300 --no-allow-unauthenticated

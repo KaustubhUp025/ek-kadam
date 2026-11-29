@@ -15,6 +15,10 @@ Open <http://localhost:8080> in Chrome.
 
 ## What to try
 
+**In a hurry? Open <http://localhost:8080/judge>.** Press a button to send simulated child
+speech to the real engine and see which rule decided, or type your own and try to make it answer.
+No mic or keys.
+
 1. **Try the demo.** A one-minute scripted run (simulated child speech, real decision engine):
    a thinking pause, drifting to cricket, echoing the question, asking for the answer, and a
    tap-only answer.

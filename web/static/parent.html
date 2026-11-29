@@ -4,24 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ek Kadam · Parent setup</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="/static/assets/art/logo.svg">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
 <main>
   <div class="row between">
-    <h1>Ek Kadam</h1>
+    <h1 class="brand"><img src="/static/assets/art/logo.svg" alt="">Ek Kadam</h1>
     <span class="pill" id="aiStatus">Checking AI…</span>
   </div>
-  <p>A voice-first homework co-pilot for autistic children. It helps a child finish
+  <p class="lead">A voice-first homework co-pilot for autistic children. It helps a child finish
     <b>their own</b> answer and never gives the answer.</p>
-  <p class="row">
-    <a class="button primary" href="/child?demo">▶ Try the demo (no mic, no keys)</a>
-    <span class="muted">About 1 minute</span>
-  </p>
+  <div class="judge-call">
+    <div><b>Judging this? See it in 60 seconds.</b><br>Try to make it give the answer. No mic or keys.</div>
+    <div class="row">
+      <a class="button" href="/judge">See how it decides</a>
+      <a class="button" href="/child?demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l11 7-11 7Z"/></svg>Watch a session</a>
+    </div>
+  </div>
 
   <section class="panel">
-    <h2>1. Add today's homework</h2>
+    <h2><span class="stepnum">1</span>Add today's homework</h2>
     <div class="row" id="samples"></div>
     <div class="grid2">
       <div>
@@ -33,7 +36,7 @@
         <label for="text">Read the school diary aloud with Wispr Flow, or paste the questions</label>
         <textarea id="text" rows="5" placeholder="Question 1, why do plants need sunlight? Question 2, …"></textarea>
         <div class="row">
-          <button type="button" id="dictate">🎙️ Read diary aloud</button>
+          <button type="button" id="dictate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Read diary aloud</button>
           <button type="button" class="primary" id="compile">Make cards</button>
         </div>
       </div>
@@ -47,7 +50,7 @@
   </section>
 
   <section class="panel" id="preview" hidden>
-    <h2>2. Check every card</h2>
+    <h2><span class="stepnum">2</span>Check every card</h2>
     <p class="muted">Your child only ever sees words that are on these cards.</p>
     <div id="cards"></div>
     <div class="row">
@@ -57,7 +60,7 @@
   </section>
 
   <section class="panel">
-    <h2>3. Your child</h2>
+    <h2><span class="stepnum">3</span>Your child</h2>
     <div class="grid2">
       <div>
         <label for="echo">Phrases your child often repeats (one per line).
@@ -99,7 +102,7 @@
   </section>
 
   <p class="row">
-    <button type="button" class="primary mic" id="startSession">Start child session →</button>
+    <button type="button" class="primary mic" id="startSession">Start child session</button>
     <a class="button" href="/sheet">Last session sheet</a>
   </p>
   <p id="startStatus" role="status"></p>

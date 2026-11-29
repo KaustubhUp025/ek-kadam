@@ -84,7 +84,7 @@ h1.brand { margin: 0; }
 .anchor { font-size: 1.25rem; }
 .mic { font-size: 1.35rem; padding: 18px 30px; min-width: 260px; border-radius: 999px; font-weight: 700; }
 #answering .speak { font-size: 1.6rem; padding: 26px 44px; min-width: 320px; border-radius: 999px; }
-button > svg { width: 1.25em; height: 1.25em; flex: none; }
+button > svg, .button > svg { width: 1.25em; height: 1.25em; flex: none; }
 .listening { animation: breathe 3s ease-in-out infinite; }
 @keyframes breathe { 50% { box-shadow: 0 0 0 12px var(--pond-soft); } }
 .heard { font-size: 1.3rem; background: var(--pond-soft); border-radius: var(--r-s); padding: 10px 14px; }
@@ -115,6 +115,7 @@ button > svg { width: 1.25em; height: 1.25em; flex: none; }
 table { border-collapse: collapse; width: 100%; font-size: .92rem; }
 th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
 th { background: var(--pond-soft); }
+.scroll + h2 { margin-top: 22px; }
 
 body.still *, body.still { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {

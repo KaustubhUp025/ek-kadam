@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ek Kadam</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="/static/assets/art/logo.svg">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div id="demoBanner" class="note" hidden>
     <b>Scripted demo</b> · simulated child speech, real engine.
     <div id="demoNote"></div>
-    <div>🗣️ <i id="demoSpeech"></i></div>
+    <div><i id="demoSpeech"></i></div>
   </div>
 
   <div class="steps panel">
@@ -22,30 +22,30 @@
   </div>
   <div class="row between">
     <span><span id="stepLabel"></span> · <span id="subject"></span></span>
-    <div class="row">
+    <div class="row toggles">
       <button type="button" id="mute" aria-pressed="false">Mute voice</button>
       <button type="button" id="slower" aria-pressed="false">Slower</button>
       <button type="button" id="still" aria-pressed="false">Freeze motion</button>
     </div>
   </div>
 
-  <section class="panel">
+  <section class="panel ruled">
     <h1 class="question" id="question"></h1>
     <div class="row">
-      <button type="button" id="read">🔊 Read to me</button>
+      <button type="button" id="read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10ZM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>Read to me</button>
     </div>
-    <p class="note anchor" id="hint" hidden></p>
-    <p class="note anchor" id="anchor" hidden></p>
+    <p class="note anchor" id="hint" aria-live="polite" hidden></p>
+    <p class="note anchor" id="anchor" aria-live="polite" hidden></p>
   </section>
 
   <section class="panel" id="answering">
     <div class="row">
-      <button type="button" class="primary mic speak" id="start">🎙️ Start speaking</button>
-      <button type="button" class="primary mic speak" id="done" hidden>✓ I'm done</button>
-      <button type="button" id="pictures">🖼️ Show pictures</button>
+      <button type="button" class="primary mic speak" id="start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Start speaking</button>
+      <button type="button" class="primary mic speak" id="done" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l5 5L20 7"/></svg>I'm done</button>
+      <button type="button" id="pictures"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4ZM4 16l5-5 4 4 3-3 4 4M15.5 9h.01"/></svg>Show pictures</button>
       <button type="button" id="keep" hidden>Keep what I said</button>
       <button type="button" id="without" hidden>Continue without Wispr</button>
-      <button type="button" id="typeToggle" aria-expanded="false" hidden>⌨️ Type instead</button>
+      <button type="button" id="typeToggle" aria-expanded="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v10H3ZM7 11h.01M11 11h.01M15 11h.01M8 14h8"/></svg>Type instead</button>
     </div>
     <p id="status" role="status"></p>
     <p class="heard" id="heard" hidden></p>
@@ -67,14 +67,15 @@
   </section>
 
   <div class="row between">
-    <button type="button" id="back">← Go back</button>
-    <button type="button" id="breakButton">☕ Break</button>
+    <button type="button" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6l-6 6 6 6M4 12h16"/></svg>Go back</button>
+    <button type="button" id="breakButton"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5ZM17 10h1a3 3 0 0 1 0 6h-1M8 3v3M12 3v3"/></svg>Break</button>
   </div>
   <p><button type="button" class="grownups" id="grownups">Grown-ups: press and hold 2 seconds</button></p>
 </main>
 
-<div class="overlay" id="break" hidden>
-  <h1>Break time ☕</h1>
+<div class="overlay" id="break" role="dialog" aria-modal="true" aria-labelledby="breakTitle" hidden>
+  <img src="/static/assets/art/calm.svg" alt="">
+  <h1 id="breakTitle">Break time</h1>
   <p>Breathe. There is no hurry.</p>
   <p><button type="button" class="primary mic" id="resume">I'm ready</button></p>
 </div>

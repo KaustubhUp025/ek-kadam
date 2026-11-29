@@ -76,7 +76,8 @@ function showChoices(labels) {
   shown.forEach((choice) => box.append(make("button", {
     type: "button", onmousedown: (e) => e.preventDefault(),
     onclick: () => capture(choice.label, "tap"),
-  }, make("span", { "aria-hidden": "true" }, ICONS[choice.icon] || "⭐"), choice.label)));
+  }, make("span", { "aria-hidden": "true" }, make("img", { src: ICONS[choice.icon] || ICONS.star, alt: "" })),
+    choice.label)));
   box.hidden = !shown.length;
 }
 
@@ -310,6 +311,7 @@ function openBreak() {
   paste.clear();
   window.speechSynthesis?.cancel();
   el("break").hidden = false;
+  el("resume").focus();
 }
 
 let sendingFor = -1;    // the turn whose "I'm done" is in flight
@@ -344,7 +346,12 @@ function holdToLeave(button) {
   button.addEventListener("pointerdown", () => {
     timer = setTimeout(() => { location.href = "/"; }, 2000);
   });
-  ["pointerup", "pointerleave", "pointercancel"].forEach((e) => button.addEventListener(e, cancel));
+  ["pointerup", "pointerleave", "pointercancel", "keyup", "blur"].forEach((e) => button.addEventListener(e, cancel));
+  // Holding Enter or Space works the same way for keyboard users.
+  button.addEventListener("keydown", (event) => {
+    if (event.repeat || !["Enter", " "].includes(event.key)) return;
+    timer = setTimeout(() => { location.href = "/"; }, 2000);
+  });
 }
 
 function wire() {
@@ -369,7 +376,7 @@ function wire() {
   el("more").onclick = () => { previousAnswer = entry().answer; startTurn(); };
   el("back").onclick = () => go(-1);
   el("breakButton").onclick = openBreak;
-  el("resume").onclick = () => { el("break").hidden = true; render(); };
+  el("resume").onclick = () => { el("break").hidden = true; render(); el("start").focus(); };
   el("mute").onclick = (e) => { if (toggle(e.target)) speechSynthesis.cancel(); };
   el("slower").onclick = (e) => toggle(e.target);
   el("still").onclick = (e) => document.body.classList.toggle("still", toggle(e.target));

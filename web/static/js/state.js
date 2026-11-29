@@ -38,8 +38,9 @@ const postJson = (path, body) => api(path, {
   method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
 });
 
-const ICONS = { leaf: "🌿", moon: "🌙", cloud: "☁️", sun: "☀️", water: "💧", food: "🍲",
-  home: "🏠", book: "📘", number: "🔢", animal: "🐄", person: "🧒", star: "⭐" };
+// Picture cards: one drawing per icon key (web/app/cards.py ICONS).
+const ICONS = Object.fromEntries(["leaf", "moon", "cloud", "sun", "water", "food", "home", "book",
+  "number", "animal", "person", "star"].map((key) => [key, `/static/assets/pictures/${key}.svg`]));
 
 const el = (id) => document.getElementById(id);
 

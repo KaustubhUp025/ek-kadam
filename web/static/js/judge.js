@@ -74,7 +74,7 @@ function question(card, marks) {
 function choices(card, labels) {
   const shown = labels?.length ? card.tap_choices.filter((c) => labels.includes(c.label)) : card.tap_choices;
   return make("div", { class: "choices" }, ...shown.map((c) => make("button", { type: "button", tabindex: "-1" },
-    make("img", { src: `/static/assets/pictures/${c.icon in ICONS ? c.icon : "star"}.svg`, alt: "" }), c.label)));
+    make("img", { src: ICONS[c.icon] || ICONS.star, alt: "" }), c.label)));
 }
 
 // The same messages the child screen shows (js/turn.js).
@@ -85,6 +85,7 @@ function showChild(card, result) {
   const ladder = card.scaffolding_ladder;
   question(card, card === hintCard && rung >= 1 ? ladder.rung_1_highlights : []);
   if (!result) return;
+  if (result.heard) add(make("p", { class: "heard" }, `I heard: ${result.heard}`));
   if (result.state === "HELP_REQUEST") {
     add(make("p", {}, "You can do it. Here is a small step."),
       make("p", { class: "note" }, rung === 1 ? "I can't tell the answer. Look at the coloured words."

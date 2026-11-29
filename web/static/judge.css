@@ -67,7 +67,8 @@ html { scroll-behavior: smooth; }
   border-radius: var(--radius-pill); padding: 3px 8px 4px; }
 .stone-label[data-status="fired"] { background: var(--marigold-500); color: var(--ink); }
 .stone-label[data-status="skipped"] { color: var(--water-300); }
-.path-pond .pond-pause { top: var(--space-2); right: var(--space-2); bottom: auto; }
+.path-pond .pond-pause { right: var(--space-2); bottom: var(--space-2); }
+.path-pond.compact .stone-label:not([data-status="fired"]) { visibility: hidden; }
 
 .path { list-style: none; margin: 0; padding: 0; }
 .path li { position: relative; padding: 0 0 14px 56px; min-height: 52px; }

@@ -383,6 +383,8 @@ function path(host) {
     }
     const box = host.getBoundingClientRect();
     const where = new THREE.Vector3();
+    // Too short to name every stone: name only the rule that decided.
+    host.classList.toggle("compact", box.height < 200);
     stones.forEach((mesh, i) => {
       const status = statusOf(i);
       mesh.material.color.lerp(tints[status], step ? 0.18 : 1);
@@ -390,8 +392,10 @@ function path(host) {
       mesh.position.y += (height - mesh.position.y) * (step ? 0.12 : 1);
       const size = status === "fired" ? 1.14 : 1;
       mesh.scale.setScalar(mesh.scale.x + (size - mesh.scale.x) * (step ? 0.12 : 1));
-      where.set(spots[i][0], 0, spots[i][1] + 0.62).project(pond.camera);
-      labels[i].style.transform = `translate(-50%, 0) translate(${(where.x + 1) / 2 * box.width}px, ${(1 - where.y) / 2 * box.height}px)`;
+      // Names alternate above and below by column, so neighbours do not collide.
+      const above = box.height >= 200 && (i < 4 ? i : 7 - i) % 2 === 1;
+      where.set(spots[i][0], 0, spots[i][1] + (above ? -0.6 : 0.62)).project(pond.camera);
+      labels[i].style.transform = `translate(-50%, ${above ? "-100%" : "0"}) translate(${(where.x + 1) / 2 * box.width}px, ${(1 - where.y) / 2 * box.height}px)`;
       labels[i].dataset.status = status;
     });
     if (fired >= 0 && !walk.busy) light.position.y = at(fired).y + 0.18;

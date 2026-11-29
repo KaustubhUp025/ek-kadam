@@ -9,6 +9,7 @@ import binascii
 import json
 import logging
 import os
+import re
 import threading
 import time
 
@@ -35,18 +36,23 @@ whisper_lock = threading.Lock()
 decode_slot = threading.Semaphore(2)   # bounds peak memory
 
 
-def chat(system: str, user: str, schema: dict, images: list[str] | None = None,
-         timeout: float = 170) -> dict:
+def ask(system: str, user: str, schema: dict, images: list[str] | None = None,
+        timeout: float = 90, limit: int = 1500) -> str:
+    """Raw model reply. `limit` caps the tokens: a model stuck repeating must not run on."""
     message = {"role": "user", "content": user}
     if images:
         message["images"] = images
     response = httpx.post(f"{OLLAMA}/api/chat", timeout=timeout, json={
         "model": MODEL, "stream": False, "format": schema, "keep_alive": -1,
         "messages": [{"role": "system", "content": system}, message],
-        "options": {"temperature": 0, "num_ctx": 8192},
+        "options": {"temperature": 0, "num_ctx": 8192, "num_predict": limit},
     })
     response.raise_for_status()
-    return json.loads(response.json()["message"]["content"])
+    return response.json()["message"]["content"]
+
+
+def chat(*args, **kwargs) -> dict:
+    return json.loads(ask(*args, **kwargs))
 
 
 def warm() -> None:
@@ -57,12 +63,18 @@ def warm() -> None:
         started = time.time()
         state["whisper"] = WhisperModel(WHISPER_DIR, device="cuda", compute_type="int8_float16")
         log.info("whisper loaded in %.0fs", time.time() - started)
-        for _ in range(60):
+        # The first load can take minutes. Retry, so one slow start does not leave the service
+        # unusable; the last failure is raised and reported.
+        deadline = time.time() + 600
+        while True:
             try:
-                chat(JUDGE_SYSTEM, "Question: warm up\nChild said: hello", JUDGE_SCHEMA)
+                ask(JUDGE_SYSTEM, "Question: warm up\nChild said: hello", JUDGE_SCHEMA,
+                    timeout=240, limit=24)
                 break
-            except httpx.ConnectError:
-                time.sleep(1)
+            except httpx.HTTPError:
+                if time.time() > deadline:
+                    raise
+                time.sleep(2)
         state["llm"] = True
         log.info("models ready in %.0fs", time.time() - started)
     except Exception as error:  # report through /health instead of crashing
@@ -131,7 +143,10 @@ def judge(body: Judge):
         raise HTTPException(503, "loading")
     user = (f"Question: {body.question}\nAn attempt means: {body.rubric}\n"
             f"Child said: {body.speech}")
-    return chat(JUDGE_SYSTEM, user, JUDGE_SCHEMA, timeout=20)
+    # The label comes first; the model sometimes pads the JSON with blank space after it.
+    reply = ask(JUDGE_SYSTEM, user, JUDGE_SCHEMA, timeout=20, limit=24)
+    found = re.search(r"THINKING|OFF_TOPIC_DRIFT|ANSWER_REACHED", reply)
+    return {"state": found.group(0) if found else "THINKING"}
 
 
 class Homework(BaseModel):
@@ -151,12 +166,20 @@ def compile_cards(body: Homework):
     # Making cards straight from a hard photo produced questions that were not on the page.
     lines: list[str] = []
     for image in body.images_b64:
-        seen = chat(TRANSCRIBE_SYSTEM, "Copy the homework on this page.", TRANSCRIBE_SCHEMA, [image])
+        try:
+            seen = chat(TRANSCRIBE_SYSTEM, "Copy the homework on this page.", TRANSCRIBE_SCHEMA,
+                        [image])
+        except (httpx.HTTPError, ValueError) as error:   # an unreadable page, not a crash
+            log.warning("page not transcribed: %s", type(error).__name__)
+            continue
         if seen.get("readable"):
             lines += [line.strip() for line in seen.get("lines", []) if line.strip()]
     lines = list(dict.fromkeys(lines))[:30]
     text = "\n".join(lines) if body.images_b64 else body.text
     if not text.strip():
         return {"cards": [], "transcript": []}
-    made = chat(COMPILE_SYSTEM, f"Homework:\n{text[:4000]}", COMPILE_SCHEMA)
+    try:
+        made = chat(COMPILE_SYSTEM, f"Homework:\n{text[:4000]}", COMPILE_SCHEMA, limit=3500)
+    except (httpx.HTTPError, ValueError) as error:
+        raise HTTPException(502, "could not make cards") from error
     return {"cards": made.get("cards", [])[:8], "transcript": lines}

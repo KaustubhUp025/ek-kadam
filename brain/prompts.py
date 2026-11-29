@@ -22,7 +22,8 @@ read the words reliably, set readable to false and return no lines."""
 TRANSCRIBE_SCHEMA = {
     "type": "object",
     "properties": {"readable": {"type": "boolean"},
-                   "lines": {"type": "array", "items": {"type": "string"}}},
+                   "lines": {"type": "array", "maxItems": 25,
+                             "items": {"type": "string", "maxLength": 200}}},
     "required": ["readable", "lines"],
 }
 
@@ -36,7 +37,7 @@ your own and never repeat one. For each card:
 - concept_rubric.text: what counts as an attempt. concept_rubric.required: ONE list of words that
   would appear in a correct answer but do NOT appear in the question, in English, Hinglish and
   Devanagari. For a sum, the number answer as digits and as a word.
-- tap_choices: exactly 3 short choices, one sensible and two clearly different. icon is one of
+- tap_choices: exactly 3 choices of one to three words each, one sensible and two clearly different. icon is one of
   leaf, moon, cloud, sun, water, food, home, book, number, animal, person, star.
 - scaffolding_ladder.rung_1_highlights: phrases copied exactly from the question.
 - scaffolding_ladder.rung_2_similar_example: a different everyday Indian example showing the same
@@ -49,7 +50,7 @@ _STRINGS = {"type": "array", "items": {"type": "string"}}
 
 COMPILE_SCHEMA = {
     "type": "object",
-    "properties": {"cards": {"type": "array", "items": {
+    "properties": {"cards": {"type": "array", "maxItems": 6, "items": {
         "type": "object",
         "properties": {
             "question_literal": {"type": "string"},

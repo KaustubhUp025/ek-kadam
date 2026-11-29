@@ -1,7 +1,15 @@
 # GPU image for Cloud Run. Models are baked in so a cold start does not download them.
 FROM ollama/ollama:latest
 
-RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv curl \
+# The public Ubuntu mirrors sometimes time out from build machines. UBUNTU_MIRROR picks another,
+# and Error-Mode=any makes a half-fetched index fail here so the retry runs.
+ARG UBUNTU_MIRROR=http://us-central1.gce.archive.ubuntu.com/ubuntu
+RUN sed -i -E "s#http://(archive|security)\.ubuntu\.com/ubuntu#${UBUNTU_MIRROR}#g" \
+        /etc/apt/sources.list.d/ubuntu.sources \
+    && for attempt in 1 2 3; do \
+         apt-get -o Acquire::Retries=5 -o APT::Update::Error-Mode=any update && break; sleep 20; \
+       done \
+    && apt-get -o Acquire::Retries=5 install -y --no-install-recommends python3 python3-venv curl \
     && rm -rf /var/lib/apt/lists/*
 RUN python3 -m venv /venv && /venv/bin/pip install --no-cache-dir \
     fastapi==0.115.6 "uvicorn[standard]==0.34.0" httpx==0.28.1 faster-whisper==1.1.1 av==19.0.2 \

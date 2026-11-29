@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -30,3 +31,10 @@ def test_clips_are_served_as_audio():
     name = next(iter(MANIFEST["app"].values()))
     reply = TestClient(app).get(f"/static/audio/{name}")
     assert reply.status_code == 200 and reply.headers["content-type"] == "audio/mpeg"
+
+
+def test_every_example_button_has_a_child_voice():
+    script = (ROOT / "web" / "static" / "js" / "judge.js").read_text(encoding="utf-8")
+    block = script[script.index("const SCENARIOS"):script.index("// In the engine")]
+    heard = re.findall(r'heard: "([^"]+)"', block)
+    assert len(heard) == 7 and not [line for line in heard if line not in MANIFEST["child"]]

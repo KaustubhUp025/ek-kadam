@@ -15,6 +15,11 @@ html { scroll-behavior: smooth; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
 .chips button { border-radius: 999px; font-weight: 700; font-size: .92rem; min-height: 40px; padding: 5px 13px; }
 .chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.speak-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.speak-row select { width: auto; }
+.speak-row .muted { flex: 1 1 100%; }
+#scenarios { scroll-margin-top: 12px; }
+.verdict-line { background: var(--ink); color: #fff; border-radius: var(--r-s); padding: 8px 14px; font-weight: 700; }
 .own-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
 .own-row select { flex: 1 1 100%; width: auto; min-width: 0; }
 .own-row input[type=text] { flex: 1 1 200px; width: auto; min-width: 0; }

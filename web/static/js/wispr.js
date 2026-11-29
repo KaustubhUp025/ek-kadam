@@ -6,6 +6,8 @@ function watchForPaste(field, onPaste) {
   field.addEventListener("input", (event) => {
     const grew = field.value.length - before;
     before = field.value.length;
+    // Phone keyboards and Hindi input methods compose a word letter by letter: that is typing.
+    if (event.isComposing || event.inputType === "insertCompositionText") return;
     const block = event.inputType === "insertFromPaste"
       || (event.data && event.data.length > 1)
       || (!event.inputType && grew > 2);

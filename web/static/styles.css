@@ -105,6 +105,9 @@ button > svg, .button > svg { width: 1.25em; height: 1.25em; flex: none; }
   background: var(--ink); color: #fff; border-radius: var(--r-m); padding: 16px 20px; margin: 16px 0; }
 .judge-call b { font: 600 1.25rem var(--display); }
 .judge-call .button { background: var(--gold); border-color: var(--gold); color: var(--ink); font-weight: 700; }
+main { counter-reset: step; }
+.stepnum { counter-increment: step; }
+.stepnum::before { content: counter(step); }
 .stepnum { display: inline-grid; place-content: center; width: 36px; height: 28px; margin-right: 10px;
   border-radius: 50%; background: var(--gold); font-size: 1rem; vertical-align: 2px; }
 

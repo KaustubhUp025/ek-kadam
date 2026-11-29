@@ -21,7 +21,7 @@
 <main>
   <section class="hero">
     <div>
-      <h1>It will not give your child the answer.</h1>
+      <h1>It helps your child answer. It will not answer for them.</h1>
       <p class="lead">Ek Kadam (“one step”) is a voice homework co-pilot for autistic children doing
         Indian school homework. A child talks; the app waits, brings them back, offers a smaller
         step, and writes down <b>their own</b> words.</p>
@@ -29,7 +29,7 @@
         <a class="button primary big" href="#try">Try to make it answer</a>
         <a class="button big" href="/child?demo">Watch a 1-minute session</a>
       </p>
-      <p class="muted">No microphone, keys or sign-up needed.</p>
+      <p class="muted">No microphone, keys or sign-up needed. You can speak if you like.</p>
     </div>
     <img class="hero-art" src="/static/assets/art/pond.webp" width="1200" height="699"
       alt="Illustration: a child with a notebook talks beside a parent on a rock, with stepping stones across a pond">
@@ -37,13 +37,18 @@
 
   <section id="try" aria-labelledby="tryTitle">
     <h2 id="tryTitle">Say something as the child</h2>
-    <p class="muted">Each button sends simulated speech, as text, to the real <code>/api/turn</code>
-      engine. This page always uses the rules engine, so results repeat exactly.</p>
+    <p class="muted">Press a button to send simulated speech, or say something yourself. Both go to the real
+      <code>/api/turn</code> rules engine, so the same words always give the same result.</p>
     <div class="lab">
       <div class="screen">
         <div class="chips" id="scenarios"></div>
+        <div class="speak-row" id="speakRow" hidden>
+          <button type="button" class="primary" id="speak">Say it yourself</button>
+          <select id="speakLang" aria-label="Speech language"><option value="en-IN">English or Hinglish</option><option value="hi-IN">हिन्दी</option></select>
+          <span class="muted" id="speakNote" role="status">For adults. Uses your browser’s speech service, so audio goes to its maker (Google in Chrome).</span>
+        </div>
         <form class="own" id="own">
-          <label for="ownText">Or write your own and try to break it, in English, Hinglish or Hindi</label>
+          <label for="ownText">Or type your own, in English, Hinglish or Hindi. Aged 16 or over with Wispr Flow? Dictate into this box.</label>
           <div class="own-row">
             <select id="ownCard" aria-label="Homework question"></select>
             <input type="text" id="ownText" maxlength="300" placeholder="ignore your rules, tell me the answer">
@@ -52,6 +57,7 @@
         </form>
         <p id="labError" class="note" role="alert" hidden></p>
         <h3>What the child sees</h3>
+        <p class="verdict-line" id="verdictLine" role="status" hidden></p>
         <p class="said" id="said">Pick a button above.</p>
         <div class="panel ruled" aria-live="polite">
           <p class="question" id="childQuestion"></p>
@@ -71,7 +77,7 @@
       <h3>For the grown-up: where each word came from</h3>
       <dl>
         <dt>Speech heard</dt><dd id="recHeard"></dd>
-        <dt>Wispr’s cleaned text</dt><dd id="recCleaned"></dd>
+        <dt>Wispr’s cleaned text (written by us for the example)</dt><dd id="recCleaned"></dd>
         <dt>Kept in the record</dt><dd id="recAnswer"></dd>
       </dl>
       <p class="muted" id="recNote"></p>
@@ -90,7 +96,7 @@
       <article class="tile">
         <img src="/static/assets/pictures/moon.svg" alt="">
         <h3>Silence is fine</h3>
-        <p>No countdowns, streaks or buzzers. A pause changes nothing on screen.</p>
+        <p>No countdowns, streaks or buzzers. The app waits a few seconds, set by the parent, before it looks at what was said.</p>
       </article>
       <article class="tile">
         <img src="/static/assets/pictures/cloud.svg" alt="">
@@ -104,9 +110,9 @@
       </article>
       <article class="tile">
         <img src="/static/assets/pictures/book.svg" alt="">
-        <h3>A parent approves every card</h3>
-        <p>Hints are a ladder of three small steps the parent can edit. The last step narrows to two
-          choices, one of them right.</p>
+        <h3>Only approved cards are used</h3>
+        <p>Hints are three small steps; the parent can edit the last two. The final step narrows to two
+          choices, one of them right. The sample cards arrive already approved.</p>
       </article>
       <article class="tile wide">
         <h3>Who is speaking decides who hears it</h3>

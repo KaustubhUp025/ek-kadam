@@ -79,7 +79,7 @@ def router(client_of) -> APIRouter:
 
     @routes.post("/api/explain")
     def explain_turn(body: Explain, request: Request):
-        guard.rate_limit(client_of(request))
+        guard.rate_limit(f"explain:{client_of(request)}")   # its own allowance
         return explain(body.card.model_dump(), body.text,
                        [p.model_dump() for p in body.echo_phrases], body.final)
 

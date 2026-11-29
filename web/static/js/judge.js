@@ -132,10 +132,10 @@ async function send(url, options) {
   return response.json();
 }
 
-async function run(card, { heard, cleaned = "", final = false, phrases = [] }) {
+async function run(card, { heard, cleaned = "", final = false, phrases = [], spoken = false }) {
   const mine = ++request;
   el("labError").hidden = true;
-  el("said").textContent = `Simulated speech: “${heard}”`;
+  el("said").textContent = `${spoken ? "You said" : "Simulated speech"}: “${heard}”`;
   const body = new FormData();
   body.append("card", JSON.stringify(card));
   body.append("browser_text", heard);
@@ -155,11 +155,44 @@ async function run(card, { heard, cleaned = "", final = false, phrases = [] }) {
     showChild(card, result);
     showPath(found);
     showRecord(result);
+    el("verdictLine").textContent = el("path").querySelector(".verdict")?.textContent || "";
+    el("verdictLine").hidden = !el("verdictLine").textContent;
+    el("scenarios").scrollIntoView({ block: "start" });   // keep cause and effect on one screen
   } catch (error) {
     if (mine !== request) return;
     el("labError").textContent = error.message;
     el("labError").hidden = false;
   }
+}
+
+// Optional real voice for adults trying the page. The chips work without it.
+function setUpSpeech() {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) return;
+  el("speakRow").hidden = false;
+  let active = null;
+  el("speak").onclick = () => {
+    if (active) { active.stop(); return; }
+    const recognition = new Recognition();
+    recognition.lang = el("speakLang").value;
+    const card = cards[el("ownCard").value];
+    const note = el("speakNote");
+    let heard = "";
+    recognition.onresult = (event) => { heard = [...event.results].map((r) => r[0].transcript).join(" ").trim(); };
+    recognition.onerror = () => { note.textContent = "The microphone or speech service did not work. Use the buttons or type."; };
+    recognition.onend = () => {
+      active = null;
+      el("speak").textContent = "Say it yourself";
+      if (!heard) return;
+      note.textContent = "Sent. Press again to say something else.";
+      press(null);
+      run(card, { heard, final: true, spoken: true });
+    };
+    active = recognition;
+    el("speak").textContent = "Stop listening";
+    note.textContent = `Listening. Answer, or ask for the answer: “${card.question_literal}”`;
+    recognition.start();
+  };
 }
 
 function press(button) {
@@ -186,7 +219,8 @@ async function begin() {
     el("scenarios").append(button);
   });
   cards.forEach((card, i) => el("ownCard").append(make("option", { value: i }, card.question_literal)));
-  el("ownCard").onchange = () => { showChild(cards[el("ownCard").value]); showPath(null); el("record").hidden = true; };
+  el("ownCard").onchange = () => { showChild(cards[el("ownCard").value]); showPath(null); el("record").hidden = true; el("verdictLine").hidden = true; };
+  setUpSpeech();
   el("own").addEventListener("submit", (event) => {
     event.preventDefault();
     const heard = el("ownText").value.trim();

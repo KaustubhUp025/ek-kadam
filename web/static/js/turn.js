@@ -131,6 +131,8 @@ const focusDictation = () => { if (thirdParty) dictation.focus(); };
 
 async function checkAi() {
   try { aiReady = !isDemo && (await api("/api/status")).ai === "ready"; } catch { aiReady = false; }
+  // Do not make "Start speaking" the loudest button when nothing could listen.
+  el("start").classList.toggle("primary", isDemo || aiReady || browserVoice || config.wispr === true);
   el("engine").textContent = isDemo ? "" : aiReady ? "Listening with this app's speech service"
     : browserVoice ? "Listening with your browser's speech service (audio goes to the browser maker)"
       : "Voice is not ready. Nothing you say is sent. Tap a picture or type.";

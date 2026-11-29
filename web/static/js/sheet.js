@@ -14,7 +14,8 @@ function sum(name) { return entries.reduce((total, e) => total + (e[name] || 0),
 function totals() {
   const voice = entries.filter((e) => e.how === "voice").length;
   const tap = entries.filter((e) => e.how === "tap").length;
-  return `Answers by voice: ${voice} · by tap: ${tap} · gentle redirects: ${sum("redirects")} · `
+  const typed = entries.filter((e) => e.how === "typed").length;
+  return `Answers by voice: ${voice} · typed: ${typed} · by tap: ${tap} · gentle redirects: ${sum("redirects")} · `
     + `echoes: ${sum("echoes")} · hints used: ${sum("helps")} · thinking pauses: ${sum("pauses")}`;
 }
 

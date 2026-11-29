@@ -120,6 +120,7 @@ async function startTour() {
     note(log, card, moment, result);
     const reply = replyLine(card, result);
     await tourSay(mine, "app", reply, "App says");
+    if (moment.cleaned) el("record").scrollIntoView({ block: "center" });
     await tourSay(mine, "narrator", moment.after, "Narrator");
   }
   if (!alive()) return;

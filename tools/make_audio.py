@@ -29,6 +29,8 @@ FIXED = [
     "Read the question once more, slowly.",
     "You can talk, or tap a picture.",
     "That's okay. Tap a picture, or take a break.",
+    "You can talk. Take your time.",
+    "That's okay. You can take a break.",
     "Take your time.",
     "Break time. There is no hurry.",
     "Answer captured.",

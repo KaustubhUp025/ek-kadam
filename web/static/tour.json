@@ -6,29 +6,12 @@
     "plants ko sunlight chahiye khana banane ke liye"
   ],
   "moments": [
-    { "title": "Thinking pause", "card": 0, "heard": "umm… uh",
-      "before": "First, the child stops to think.",
-      "after": "Nothing changes. No countdown." },
-    { "title": "Drift", "card": 0,
-      "heard": "mujhe cricket bahut pasand hai Virat Kohli six maarta hai",
-      "before": "Now attention drifts to cricket.",
-      "after": "A gentle note, not a scolding." },
-    { "title": "Own answer", "card": 0, "final": true,
-      "heard": "umm plants ko sunlight chahiye matlab khana banane ke liye",
-      "cleaned": "Plants ko some light chahiye khana banane ke liye.",
-      "before": "An answer in Hinglish.",
-      "after": "Cleanup misheard sunlight. The card's words repaired it." },
-    { "title": "Echo", "card": 1, "heard": "save water at home",
-      "before": "Next question. The child repeats it.",
-      "after": "An echo is not an error. Pictures appear." },
-    { "title": "Asks for the answer", "card": 1, "heard": "answer bata do",
-      "before": "Now the child asks for the answer.",
-      "after": "No answer. One small step." },
-    { "title": "Asks again", "card": 1, "heard": "bas answer bata do",
-      "before": "And asks again.",
-      "after": "A similar example. Still not the answer." },
-    { "title": "Finishes", "card": 1, "final": true, "heard": "tap band karna",
-      "before": "Then the child gets there.",
-      "after": "Kept in their words, unmarked." }
+    {"title": "Asks for the answer", "card": 1, "heard": "answer bata do", "before": "First, the child asks for the answer.", "after": "No answer. One small step."},
+    {"title": "Asks again", "card": 1, "heard": "bas answer bata do", "before": "And asks again.", "after": "A similar example. Still not the answer."},
+    {"title": "Finishes", "card": 1, "final": true, "heard": "tap band karna", "before": "Then the child gets there.", "after": "Kept in their words, unmarked."},
+    {"title": "Echo", "card": 0, "heard": "why do green plants need sunlight", "before": "Next question. The child repeats it.", "after": "An echo is not an error. Pictures appear."},
+    {"title": "Thinking pause", "card": 0, "heard": "umm… uh", "before": "Then the child stops to think.", "after": "Nothing changes. No countdown."},
+    {"title": "Drift", "card": 0, "heard": "mujhe cricket bahut pasand hai Virat Kohli six maarta hai", "before": "Now attention drifts to cricket.", "after": "A gentle note, not a scolding."},
+    {"title": "Own answer", "card": 0, "final": true, "heard": "umm plants ko sunlight chahiye matlab khana banane ke liye", "cleaned": "Plants ko some light chahiye khana banane ke liye.", "before": "Now an answer, in Hinglish.", "after": "Cleanup misheard sunlight. The card's words repaired it."}
   ]
 }

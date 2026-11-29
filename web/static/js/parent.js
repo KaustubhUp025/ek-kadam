@@ -231,6 +231,7 @@ async function begin() {
       const accepted = silentOk;
       keepSettings();
       silentOk = accepted;
+      store.remove("session");
       location.href = "/child";
     }
   };

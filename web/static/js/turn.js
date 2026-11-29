@@ -279,7 +279,10 @@ function apply(result, final, reason) {
     if (result.action === "break") { openBreak(); return; }
     const mine = turnId;
     setTimeout(() => { if (mine === turnId) showChoices(); }, 2000);
-    const line = refused ? "That's okay. Tap a picture, or take a break." : "You can talk, or tap a picture.";
+    const pictures = card().tap_choices.length > 0;
+    const line = refused
+      ? (pictures ? "That's okay. Tap a picture, or take a break." : "That's okay. You can take a break.")
+      : (pictures ? "You can talk, or tap a picture." : "You can talk. Take your time.");
     say(line);
     speak(line);
   } else if (result.state === "OFF_TOPIC_DRIFT") {
@@ -291,7 +294,7 @@ function apply(result, final, reason) {
     freshSegment();
     speak(el("anchor").textContent);
   } else if (result.state === "ANSWER_REACHED" && final) {
-    capture(result.answer, "voice", result);
+    capture(result.answer, howAnswered(result), result);
   } else if (result.state === "THINKING" && result.source === "stumble") {
     say("Take your time.");
   } else if (result.state === "THINKING" && reason === "done") {
@@ -299,6 +302,9 @@ function apply(result, final, reason) {
   }
   save();
 }
+
+// Nothing heard and no Wispr means the words were typed.
+const howAnswered = (result) => (!result?.heard && !config.wispr ? "typed" : "voice");
 
 function capture(answer, how, result) {
   const notes = entry();
@@ -395,7 +401,8 @@ function wire() {
   };
   // Typing without the microphone still needs a way to finish.
   dictation.addEventListener("input", syncDone);
-  el("keep").onclick = () => capture(lastResult?.answer, "voice", lastResult);
+  el("keep").onclick = () => capture(lastResult?.answer, howAnswered(lastResult), lastResult);
+  el("again").onclick = () => { entry().answer = ""; previousAnswer = ""; save(); render(); };
   el("pictures").onclick = () => showChoices(entry().rung >= 3
     ? card().scaffolding_ladder.rung_3_narrow_choices : undefined);
   el("read").onclick = () => speak(card().question_literal);
@@ -420,7 +427,9 @@ function wire() {
 async function begin() {
   if (new URLSearchParams(location.search).has("demo")) return;   // being redirected
   deck = store.get("deck", []);
-  store.remove("session");
+  log = store.get("session", []).map((e, i) => (e && e.question === deck[i]?.question_literal ? e : undefined));
+  const unfinished = deck.findIndex((_, i) => !log[i]?.answer);
+  index = Math.max(0, unfinished < 0 ? deck.length - 1 : unfinished);
   // The approval gate is enforced here too: typing /child must not skip the parent's check.
   if (!deck.length || deck.some((c) => c.parent_approved !== true)) {
     location.href = "/";

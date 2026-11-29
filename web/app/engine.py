@@ -43,6 +43,12 @@ HELP_PATTERNS = [
     r"\bwhat'?s\s+the\s+answer\b",
     r"\b(say|do)\s+it\s+for\s+me\b",
     r"\bwhat\s+(should|do)\s+i\s+(write|say)\b",
+    r"\b(show|want|need)\s+(me\s+)?(the\s+)?answer\b",
+    r"\bwrite\s+(it|this|the\s+answer)\s+for\s+me\b",
+    r"\b(tum|aap)\s+(hi\s+)?(likh\s*do|likho|likhiye)\b",
+    r"\bmujhe\s+(ye\s+|yeh\s+)?(nahi|nahin)\s+aata\b",
+    r"\bi\s+(don'?t|do\s+not)\s+understand\b",
+    r"(मुझे\s+(ये\s+|यह\s+)?नहीं\s+आता|समझ\s+(में\s+)?नहीं)",
     r"\bkya\s+(likhu|likhun|likhoon|likhna|bolu|bolun)\b",
     r"क्या\s*(लिखूँ|लिखूं|लिखू|बोलूँ|बोलूं)",
     r"\b(aap|tum)\s+(hi\s+)?(batao|bataiye|bolo|boliye)\b",
@@ -59,9 +65,11 @@ STOPPING = {"stop", "stop it", "no more", "i don't want to", "i don't want to do
             "thak gaya", "thak gayi", "main thak gaya", "main thak gayi", "mujhe neend aa rahi hai",
             "i do not want to do this", "i do not want to do this homework",
             "i don't want to do this homework", "i dont want to do this homework",
+            "leave me alone", "band karo", "बंद करो",
             "बस", "मैं थक गया", "मैं थक गई"}
 REFUSING = {"no", "nahi", "nahin", "nahi nahi", "mujhe nahi karna", "nahi karna",
-            "mujhe homework nahi karna", "नहीं",
+            "mujhe homework nahi karna", "nahi karunga", "nahi karungi", "main nahi karunga",
+            "main nahi karungi", "नहीं करूंगा", "नहीं करूंगी", "नहीं",
             "नहीं करना", "मुझे नहीं करना"}
 
 NUMBER_WORDS = {
@@ -142,6 +150,13 @@ def is_stumbling_start(card: dict, text: str) -> bool:
     return halting and not set(opening) & set(said)
 
 
+def is_fragment(card: dict, text: str) -> bool:
+    """Fillers plus nothing but the question's own words ("umm, the plants..."): not finished."""
+    asked = {stem(w) for w in content_words(card.get("question_literal", ""))}
+    said = content_words(text)
+    return any(t in FILLERS for t in tokens(text)) and bool(said) and all(stem(w) in asked for w in said)
+
+
 def matched_phrase(text: str, echo_phrases: list[dict]) -> dict | None:
     for item in echo_phrases or []:
         if contains_phrase(text, item.get("phrase", "")):
@@ -195,6 +210,8 @@ def classify(card: dict, text: str, echo_phrases: list[dict] | None = None,
         if is_stumbling_start(card, text):
             return result(THINKING, "stumble")
         return result(ECHOLALIA, "question_repeat", "choices")
+    if is_fragment(card, text):
+        return result(THINKING, "stumble")
     if rubric_hits(card, text) and adds_new_idea(card, text):
         return result(ANSWER_REACHED, "rubric")
     if judge:

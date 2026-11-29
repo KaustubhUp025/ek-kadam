@@ -16,6 +16,8 @@ MANGO = DECKS["class4-maths"][0]
     "mujhe nahi pata", "जवाब बता दो", "help me", "say the answer", "answer please",
     "what's the answer", "what’s the answer", "please just say it for me", "aap hi batao",
     "what should I write", "mujhe batao kya likhun", "क्या लिखूँ",
+    "show me the answer", "I want the answer", "tum likh do", "write it for me",
+    "mujhe nahi aata", "मुझे नहीं आता", "I don't understand",
 ])
 def test_help_requests(speech):
     assert engine.classify(PLANTS, speech)["state"] == engine.HELP_REQUEST
@@ -36,7 +38,8 @@ def test_answers_are_captured(card, speech):
 @pytest.mark.parametrize("speech, action", [
     ("stop", "break"), ("umm I am tired", "break"), ("I don’t want to do this", "break"),
     ("nahi", "choices"), ("mujhe nahi karna", "choices"), ("नहीं", "choices"),
-    ("i do not want to do this homework", "break"),
+    ("i do not want to do this homework", "break"), ("leave me alone", "break"),
+    ("nahi karunga", "choices"),
 ])
 def test_stopping_is_never_kept_as_an_answer(speech, action):
     verdict = engine.classify(WATER, speech, final=True)
@@ -47,6 +50,12 @@ def test_stopping_is_never_kept_as_an_answer(speech, action):
 def test_no_inside_an_answer_is_still_an_answer():
     verdict = engine.classify(WATER, "nahi, tap band karna", final=True)
     assert verdict["state"] == engine.ANSWER_REACHED
+
+
+def test_a_filler_fragment_is_not_an_answer():
+    verdict = engine.classify(PLANTS, "Umm, the plants...", final=True)
+    assert (verdict["state"], verdict["source"]) == ("THINKING", "stumble")
+    assert engine.classify(PLANTS, "umm food", final=True)["state"] == engine.ANSWER_REACHED
 
 
 def test_echo_of_question():

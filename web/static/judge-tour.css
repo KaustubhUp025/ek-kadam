@@ -19,3 +19,4 @@ body.touring .path-pond { height: 150px; }
 details.more { margin: 12px 0; }
 details.more > summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .screen .choices button { cursor: pointer; }
+@media (max-width: 860px) { .judge #scenarios { flex-wrap: wrap; overflow: visible; } }

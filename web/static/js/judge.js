@@ -94,8 +94,11 @@ function replyLine(card, result) {
   }
   if (result.state === "ECHOLALIA") {
     if (result.action === "break") return "Break time. There is no hurry.";
-    return result.source === "refusal" ? "That's okay. Tap a picture, or take a break."
-      : "You can talk, or tap a picture.";
+    const pictures = card.tap_choices.length > 0;
+    if (result.source === "refusal") {
+      return pictures ? "That's okay. Tap a picture, or take a break." : "That's okay. You can take a break.";
+    }
+    return pictures ? "You can talk, or tap a picture." : "You can talk. Take your time.";
   }
   if (result.state === "OFF_TOPIC_DRIFT") return `Nice thought! Let's come back to: ${card.question_literal}`;
   if (result.state === "ANSWER_REACHED") return "Answer captured.";
@@ -124,7 +127,8 @@ function showChild(card, result) {
   } else if (result.state === "OFF_TOPIC_DRIFT") {
     add(make("p", { class: "note anchor" }, `Nice thought! Let's come back to: ${card.question_literal}`));
   } else if (result.state === "ANSWER_REACHED") {
-    add(make("h3", {}, "Answer captured"), make("p", { class: "answer" }, result.answer));
+    add(make("h3", {}, "Answer captured"), make("p", { class: "answer" }, result.answer),
+      make("p", { class: "muted" }, "Their words, not marked right or wrong. The child can say it again."));
   } else {
     add(make("p", { class: "muted" }, result.source === "stumble" ? "Take your time."
       : "Nothing changes. The app keeps waiting."));

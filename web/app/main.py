@@ -1,0 +1,144 @@
+"""Ek Kadam web service. Starts with no keys and no models."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from . import brain_client, cards, engine, guard, ingest, merger
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
+app = FastAPI(title="Ek Kadam", docs_url=None, redoc_url=None)
+
+
+def _client(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",")[-1].strip()
+    return request.client.host if request.client else "?"
+
+
+@app.get("/")
+def parent_page():
+    return FileResponse(STATIC / "parent.html")
+
+
+@app.get("/child")
+def child_page():
+    return FileResponse(STATIC / "child.html")
+
+
+@app.get("/sheet")
+def sheet_page():
+    return FileResponse(STATIC / "sheet.html")
+
+
+@app.get("/api/status")
+def status(x_access_code: str | None = Header(None)):
+    if not guard.ai_enabled():
+        return {"ai": "not_configured", "needs_code": False}
+    if guard.access_code() and x_access_code != guard.access_code():
+        return {"ai": "locked", "needs_code": True}
+    ready = brain_client.health()
+    return {"ai": "ready" if ready else "waking", "needs_code": bool(guard.access_code())}
+
+
+@app.get("/api/samples")
+def samples():
+    return cards.load_samples()
+
+
+class CompileText(BaseModel):
+    text: str
+
+
+class CheckCard(BaseModel):
+    card: dict
+
+
+@app.post("/api/check")
+def check_card(body: CheckCard):
+    return {"warnings": cards.leak_warnings(body.card)}
+
+
+@app.post("/api/compile/text")
+def compile_text(body: CompileText, request: Request, x_access_code: str | None = Header(None)):
+    guard.rate_limit(_client(request))
+    text = body.text.strip()[: guard.MAX_TEXT]
+    if not text:
+        raise HTTPException(400, "Add some homework text first.")
+    if guard.may_use_ai(x_access_code):
+        made = cards.clean_cards(brain_client.compile_cards(text=text) or [])
+        if made:
+            return {"cards": made, "engine": "model"}
+    return {"cards": cards.compile_offline(text), "engine": "rules"}
+
+
+@app.post("/api/compile/file")
+async def compile_file(request: Request, file: UploadFile = File(...),
+                       x_access_code: str | None = Header(None)):
+    guard.rate_limit(_client(request))
+    if not guard.may_use_ai(x_access_code):
+        raise HTTPException(503, "Photo reading needs the AI service, which is not set up "
+                                 "here. Paste the questions as text instead.")
+    data = await guard.read_limited(file, guard.MAX_UPLOAD)
+    images = await run_in_threadpool(ingest.to_images, data)
+    made = cards.clean_cards(
+        await run_in_threadpool(brain_client.compile_cards, "", images) or [])
+    if not made:
+        raise HTTPException(502, "The AI could not read questions from this file. "
+                                 "It may still be waking up; try again or paste the text.")
+    return {"cards": made, "engine": "model"}
+
+
+@app.post("/api/turn")
+async def turn(request: Request,
+               card: str = Form(...),
+               cleaned: str = Form(""),
+               browser_text: str = Form(""),
+               echo_phrases: str = Form("[]"),
+               final: bool = Form(False),
+               audio: UploadFile | None = File(None),
+               x_access_code: str | None = Header(None)):
+    """Classify what the child has said so far in this turn."""
+    guard.rate_limit(_client(request))
+    try:
+        card_data, phrases = json.loads(card), json.loads(echo_phrases)
+        assert isinstance(card_data, dict) and isinstance(phrases, list)
+    except (ValueError, AssertionError) as error:
+        raise HTTPException(400, "Bad card data.") from error
+
+    use_ai = guard.may_use_ai(x_access_code)
+    heard, heard_by = browser_text.strip()[: guard.MAX_TEXT], "browser" if browser_text else "none"
+    if audio is not None and use_ai:
+        data = await guard.read_limited(audio, guard.MAX_AUDIO)
+        hints = card_data.get("ncert_keywords", []) + [p.get("phrase", "") for p in phrases]
+        whisper = await run_in_threadpool(brain_client.transcribe, data, hints)
+        if whisper is not None:
+            heard, heard_by = whisper.strip(), "whisper"
+
+    cleaned = cleaned.strip()[: guard.MAX_TEXT]
+    merged = merger.merge(card_data, heard, cleaned)
+    judge = brain_client.judge if use_ai else None
+
+    # A help request or echo in either transcript counts: cleanup may remove repeats.
+    verdict = await run_in_threadpool(
+        engine.classify, card_data, merged["text"], phrases, final, judge)
+    if cleaned and heard:
+        raw_verdict = engine.classify(card_data, heard, phrases, final)
+        if raw_verdict["state"] in {engine.HELP_REQUEST, engine.ECHOLALIA} \
+                and verdict["state"] != engine.ANSWER_REACHED:
+            verdict = raw_verdict
+
+    return {**verdict, "heard": heard, "heard_by": heard_by, "cleaned": cleaned,
+            "answer": merged["text"], "diff": merged["diff"],
+            "fillers_heard": merged["fillers_heard"],
+            "self_corrections": merged["self_corrections"]}
+
+
+app.mount("/static", StaticFiles(directory=STATIC), name="static")

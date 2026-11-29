@@ -1,0 +1,163 @@
+"""Five-state turn controller.
+
+Order matters: help request -> echo -> rubric match -> (optional) model -> rules.
+The engine only returns a state label. Every word a child sees comes from the
+parent-approved card, never from a model.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+
+THINKING = "THINKING"
+ECHOLALIA = "ECHOLALIA"
+OFF_TOPIC_DRIFT = "OFF_TOPIC_DRIFT"
+HELP_REQUEST = "HELP_REQUEST"
+ANSWER_REACHED = "ANSWER_REACHED"
+
+ECHO_THRESHOLD = 0.65
+DRIFT_MIN_WORDS = 5
+
+FILLERS = {"um", "umm", "uh", "uhh", "hmm", "hm", "er", "ah", "aa", "matlab", "woh", "wo", "toh",
+           "अम्म", "हम्म", "मतलब", "वो"}
+
+STOPWORDS = FILLERS | {
+    "a", "an", "the", "is", "are", "am", "was", "were", "be", "to", "of", "in", "on", "at", "for",
+    "and", "or", "it", "its", "they", "them", "this", "that", "do", "does", "i", "me", "my", "we",
+    "you", "he", "she", "so", "because", "with", "has", "have", "there",
+    "hai", "hain", "ka", "ki", "ke", "ko", "se", "me", "mein", "aur", "bhi", "hi", "na", "the",
+    "tha", "thi", "kar", "karta", "karte", "karti", "liye", "kyunki", "ek",
+    "है", "हैं", "का", "की", "के", "को", "से", "में", "और", "भी", "ही", "लिए", "था", "थी",
+}
+
+HELP_PATTERNS = [
+    r"\b(answer|jawab|uttar)\b.{0,20}\b(bata|batao|btao|de|do|dedo)\b",
+    r"\b(bata|batao|btao)\s*(do|na|dijiye)\b",
+    r"\b(tell|give)\s+(me\s+)?(the\s+)?answer\b",
+    r"^\s*tell me\b",
+    r"\bwhat\s+is\s+the\s+answer\b",
+    r"\banswer\s+kya\b",
+    r"\b(solve|kar)\s+(it\s+)?(kar\s*do|do)\b",
+    r"\bsolve\s+(it|this|kar)\b",
+    r"\b(help\s+me|help\s+karo|madad)\b",
+    r"\b(i\s+don'?t\s+know|nahi\s+pata|nahin\s+pata|pata\s+nahi)\b",
+    r"(बता\s*(दो|ओ|दीजिए)|जवाब\s+बता|मदद|पता\s+नहीं|नहीं\s+पता)",
+]
+
+NUMBER_WORDS = {
+    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+    "twelve", "twenty", "thirty", "forty", "fifty", "hundred", "ek", "do", "teen", "char",
+    "paanch", "chhe", "saat", "aath", "nau", "das", "bees", "chaubis", "chaubees",
+}
+
+
+def normalize(text: str) -> str:
+    """Lowercase and strip punctuation, keeping Devanagari vowel signs."""
+    kept = []
+    for ch in unicodedata.normalize("NFC", text or "").lower():
+        category = unicodedata.category(ch)
+        kept.append(ch if category[0] in "LMN" or ch in " '" else " ")
+    return " ".join("".join(kept).split())
+
+
+def tokens(text: str) -> list[str]:
+    return normalize(text).split()
+
+
+def content_words(text: str) -> list[str]:
+    return [t for t in tokens(text) if t not in STOPWORDS]
+
+
+def stem(word: str) -> str:
+    return word[:-1] if len(word) > 3 and word.endswith("s") else word
+
+
+def contains_phrase(text: str, phrase: str) -> bool:
+    """Whole-word phrase match on normalized text, tolerant of plurals."""
+    hay = " " + " ".join(stem(t) for t in tokens(text)) + " "
+    needle = " ".join(stem(t) for t in tokens(phrase))
+    return bool(needle) and f" {needle} " in hay
+
+
+def is_help_request(text: str) -> bool:
+    plain = normalize(text)
+    return any(re.search(p, plain) for p in HELP_PATTERNS)
+
+
+def rubric_hits(card: dict, text: str) -> list[str]:
+    hits = []
+    for group in card.get("concept_rubric", {}).get("required", []):
+        found = next((term for term in group if contains_phrase(text, term)), None)
+        if found:
+            hits.append(found)
+    return hits
+
+
+def adds_new_idea(card: dict, text: str) -> bool:
+    """True if a rubric term was spoken that the question itself did not contain."""
+    question = card.get("question_literal", "")
+    return any(not contains_phrase(question, hit) for hit in rubric_hits(card, text))
+
+
+def echo_overlap(card: dict, text: str) -> float:
+    said = [stem(t) for t in tokens(text) if t not in FILLERS]
+    if len(said) < 3:
+        return 0.0
+    asked = {stem(t) for t in tokens(card.get("question_literal", ""))}
+    return sum(1 for t in said if t in asked) / len(said)
+
+
+def matched_phrase(text: str, echo_phrases: list[dict]) -> dict | None:
+    for item in echo_phrases or []:
+        if contains_phrase(text, item.get("phrase", "")):
+            return item
+    return None
+
+
+def card_vocabulary(card: dict) -> set[str]:
+    parts = [card.get("question_literal", "")]
+    parts += card.get("ncert_keywords", [])
+    parts += [c.get("label", "") for c in card.get("tap_choices", [])]
+    for group in card.get("concept_rubric", {}).get("required", []):
+        parts += group
+    return {stem(w) for part in parts for w in content_words(part)}
+
+
+def looks_like_drift(card: dict, text: str) -> bool:
+    said = content_words(text)
+    if len(said) < DRIFT_MIN_WORDS:
+        return False
+    if card.get("subject", "").lower().startswith("math"):
+        if any(t.isdigit() or t in NUMBER_WORDS - {"do", "ek"} for t in said):
+            return False
+    vocabulary = card_vocabulary(card)
+    return not any(stem(w) in vocabulary for w in said)
+
+
+def classify(card: dict, text: str, echo_phrases: list[dict] | None = None,
+             final: bool = False, judge=None) -> dict:
+    """Return {"state", "source", "hits", "action"} for what has been said so far.
+
+    `judge` is an optional callable(card, text) -> state label or None.
+    """
+    def result(state: str, source: str, action: str | None = None) -> dict:
+        return {"state": state, "source": source, "hits": rubric_hits(card, text), "action": action}
+
+    if not content_words(text) and not is_help_request(text):
+        return result(THINKING, "rules")
+    if is_help_request(text):
+        return result(HELP_REQUEST, "rules")
+    phrase = matched_phrase(text, echo_phrases or [])
+    if phrase:
+        return result(ECHOLALIA, "parent_phrase", phrase.get("action", "choices"))
+    if echo_overlap(card, text) >= ECHO_THRESHOLD and not adds_new_idea(card, text):
+        return result(ECHOLALIA, "question_repeat", "choices")
+    if rubric_hits(card, text) and adds_new_idea(card, text):
+        return result(ANSWER_REACHED, "rubric")
+    if judge:
+        verdict = judge(card, text)
+        if verdict in {THINKING, OFF_TOPIC_DRIFT, ANSWER_REACHED}:
+            return result(verdict, "model")
+    if looks_like_drift(card, text):
+        return result(OFF_TOPIC_DRIFT, "rules")
+    return result(ANSWER_REACHED if final else THINKING, "rules")

@@ -42,6 +42,9 @@ HELP_PATTERNS = [
     r"\b(answer\s+(please|plz|pls)|(please|plz|pls)\s+answer)\b",
     r"\bwhat'?s\s+the\s+answer\b",
     r"\b(say|do)\s+it\s+for\s+me\b",
+    r"\bwhat\s+(should|do)\s+i\s+(write|say)\b",
+    r"\bkya\s+(likhu|likhun|likhoon|likhna|bolu|bolun)\b",
+    r"क्या\s*(लिखूँ|लिखूं|लिखू|बोलूँ|बोलूं)",
     r"\b(aap|tum)\s+(hi\s+)?(batao|bataiye|bolo|boliye)\b",
     r"\b(solve|kar)\s+(it\s+)?(kar\s*do|do)\b",
     r"\bsolve\s+(it|this|kar)\b",
@@ -54,8 +57,11 @@ HELP_PATTERNS = [
 STOPPING = {"stop", "stop it", "no more", "i don't want to", "i don't want to do this",
             "i dont want to", "i dont want to do this", "i am tired", "i'm tired", "im tired",
             "thak gaya", "thak gayi", "main thak gaya", "main thak gayi", "mujhe neend aa rahi hai",
+            "i do not want to do this", "i do not want to do this homework",
+            "i don't want to do this homework", "i dont want to do this homework",
             "बस", "मैं थक गया", "मैं थक गई"}
-REFUSING = {"no", "nahi", "nahin", "nahi nahi", "mujhe nahi karna", "nahi karna", "नहीं",
+REFUSING = {"no", "nahi", "nahin", "nahi nahi", "mujhe nahi karna", "nahi karna",
+            "mujhe homework nahi karna", "नहीं",
             "नहीं करना", "मुझे नहीं करना"}
 
 NUMBER_WORDS = {

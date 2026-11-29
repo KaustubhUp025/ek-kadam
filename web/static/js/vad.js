@@ -37,7 +37,17 @@ class Listener {
     return true;
   }
 
+  // Stop taking words in while the app speaks. reset() starts listening again.
+  hold() {
+    this.held = true;
+    if (this.recorder?.state === "recording") this.recorder.stop();
+    const old = this.recognition;
+    this.recognition = null;
+    old?.abort();
+  }
+
   measure() {
+    if (this.held) return;
     this.analyser.getFloatTimeDomainData(this.samples);
     let sum = 0;
     for (const sample of this.samples) sum += sample * sample;
@@ -84,11 +94,16 @@ class Listener {
     };
     // Chrome ends recognition after silence; children pause, so start again.
     recognition.onend = () => {
-      if (this.active && this.recognition === recognition) {
+      if (this.active && this.recognition === recognition && !this.failed) {
         try { recognition.start(); } catch { /* already running */ }
       }
     };
-    recognition.onerror = () => {};
+    recognition.onerror = (event) => {
+      if (["network", "not-allowed", "service-not-allowed", "audio-capture"].includes(event.error)) {
+        if (!this.failed) this.onError?.("Speech to text is not working. You can type or tap instead.");
+        this.failed = true;
+      }
+    };
     this.recognition = recognition;
     try { recognition.start(); } catch { /* unsupported */ }
   }
@@ -96,18 +111,17 @@ class Listener {
   // Forget what has been said so far, keep the microphone open.
   reset() {
     if (!this.active || !this.stream) return;
+    this.held = false;
     this.finalText = "";
     this.interimText = "";
     this.heardSpeech = false;
     this.quietSince = performance.now();
     if (this.recorder?.state === "recording") this.recorder.stop();
     this.record();
-    if (this.recognition) {
-      const old = this.recognition;
-      this.recognition = null;
-      old.abort();
-      this.recognise();
-    }
+    const old = this.recognition;
+    this.recognition = null;
+    old?.abort();
+    if (this.useBrowserSpeech) this.recognise();
   }
 
   release() {

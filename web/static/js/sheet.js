@@ -38,6 +38,7 @@ function copiedTick(e) {
 function begin() {
   if (!entries.length) {
     el("notebook").append(make("p", {}, "No answers yet. Start a session, or play the tour on the judge page."));
+    for (const id of ["print", "copy", "clear"]) el(id).hidden = true;
     return;
   }
   entries.forEach((e, i) => {

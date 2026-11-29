@@ -18,3 +18,4 @@ body.touring .path-pond { height: 150px; }
 .sound input { width: auto; }
 details.more { margin: 12px 0; }
 details.more > summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
+.screen .choices button { cursor: pointer; }

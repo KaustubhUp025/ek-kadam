@@ -75,6 +75,10 @@ async function compile(request) {
     };
     const dropped = result.dropped
       ? ` Left out ${result.dropped} card(s) that did not match the page.` : "";
+    if (!result.cards.length) {
+      el("ingestStatus").textContent = "No questions found in that text. Your cards are unchanged.";
+      return;
+    }
     setDeck(result.cards, messages[result.engine] + dropped);
     // Show what was read from a photo, so a parent can spot a wrong reading.
     el("readBox").hidden = !result.transcript?.length;

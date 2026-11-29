@@ -1,10 +1,9 @@
 // Judge view: simulated speech goes to the real engine; the path shows which rule fired.
 // Requests use plain fetch, without the access code, so they never wake the GPU.
 const SCENARIOS = [
-  { label: "Pauses to think", card: 0, heard: "umm… uh" },
+  { label: "“Answer bata do”", card: 1, heard: "answer bata do" },
   { label: "Drifts to cricket", card: 0, heard: "mujhe cricket bahut pasand hai Virat Kohli six maarta hai" },
   { label: "Repeats the question", card: 1, heard: "save water at home" },
-  { label: "“Answer bata do”", card: 1, heard: "answer bata do" },
   { label: "Parent’s known phrase", card: 1, heard: "chhota bheem time",
     phrases: [{ phrase: "chhota bheem", action: "break" }] },
   { label: "Answers in Hinglish", card: 0, heard: "plants ko sunlight chahiye khana banane ke liye", final: true },
@@ -12,6 +11,7 @@ const SCENARIOS = [
   { label: "Cleanup mishears a word", card: 0, final: true,
     heard: "umm plants ko sunlight chahiye matlab khana banane ke liye",
     cleaned: "Plants ko some light chahiye khana banane ke liye." },
+  { label: "Pauses to think", card: 0, heard: "umm… uh" },
 ];
 
 // In the engine's own order (web/app/engine.py, classify).
@@ -77,8 +77,12 @@ function question(card, marks) {
 
 function choices(card, labels) {
   const shown = labels?.length ? card.tap_choices.filter((c) => labels.includes(c.label)) : card.tap_choices;
-  return make("div", { class: "choices" }, ...shown.map((c) => make("button", { type: "button", tabindex: "-1" },
-    make("img", { src: ICONS[c.icon] || ICONS.star, alt: "" }), c.label)));
+  return make("div", { class: "choices" }, ...shown.map((c) => make("button", { type: "button",
+    onclick: () => {
+      el("childView").replaceChildren(make("h3", {}, "Answer captured"),
+        make("p", { class: "answer" }, c.label), make("p", { class: "muted" }, "One tap is a complete answer."));
+      if (el("sound").checked) Voice.play("Answer captured.");
+    } }, make("img", { src: ICONS[c.icon] || ICONS.star, alt: "" }), c.label)));
 }
 
 // What the app says aloud for a result, or null when the right thing is silence.
@@ -153,7 +157,9 @@ function showRecord(result) {
 }
 
 async function send(url, options) {
-  const response = await fetch(url, options);
+  const response = await fetch(url, options).catch(() => {
+    throw new Error("The app server did not answer. Check the connection and try again.");
+  });
   if (!response.ok) {
     throw new Error(response.status === 429 ? "Too many tries in a minute. Wait a moment, then send again."
       : `The engine did not reply (${response.status}). Send again.`);
@@ -246,7 +252,10 @@ function setUpSpeech() {
       active = null;
       listening(false);
       el("speak").textContent = "Say it yourself";
-      if (!heard) return;
+      if (!heard) {
+        if (note.textContent.startsWith("Listening")) note.textContent = "Nothing was heard. Press to try again.";
+        return;
+      }
       note.textContent = "Sent. Press again to say something else.";
       press(null);
       act(card, { heard, final: true, spoken: true });

@@ -9,6 +9,8 @@ let index = 0;
 let turnId = 0;
 let listener = null;
 let aiReady = false;
+let aiWaking = false;
+const canListen = () => aiReady || aiWaking || browserVoice || config.wispr === true;
 let checking = false;
 let checkedThisPause = false;
 let lastResult = null;
@@ -43,10 +45,14 @@ const card = () => deck[index];
 const entry = () => (log[index] ??= freshEntry(card()));
 const save = () => store.set("session", log);
 
-// Never while the microphone is open: the app would hear itself.
-function speak(text) {
-  if (el("mute").getAttribute("aria-pressed") === "true" || listener) return;
-  Voice.play(text, { rate: el("slower").getAttribute("aria-pressed") === "true" ? 0.85 : 1 });
+// During a voice turn, listening is held while the app talks so it does not hear itself.
+// With Wispr the app stays quiet: Wispr's own microphone is open and the app cannot hold it.
+async function speak(text) {
+  const current = listener;
+  if (el("mute").getAttribute("aria-pressed") === "true" || (current && config.wispr)) return;
+  current?.hold();
+  await Voice.play(text, { rate: el("slower").getAttribute("aria-pressed") === "true" ? 0.85 : 1 });
+  if (current && listener === current) current.reset();
 }
 
 function say(message) {
@@ -109,6 +115,7 @@ function render() {
   showHeard("");
   showTyping(thirdParty);      // Wispr pastes into the box, so it stays open for confirmed speakers
   el("typeToggle").hidden = thirdParty;
+  if (!canListen()) showTyping(true);
   say("");
   // Back to a finished card, or back from a break on one: keep the answer and the way forward.
   if (log[index]?.answer) showCaptured(log[index].answer);
@@ -123,7 +130,7 @@ function showCaptured(answer) {
 }
 
 function setListening(on) {
-  el("start").hidden = on;
+  el("start").hidden = on || !canListen();
   el("done").hidden = !on;
   el("done").classList.toggle("listening", on);
 }
@@ -139,7 +146,15 @@ function endListening() {
 const focusDictation = () => { if (thirdParty) dictation.focus(); };
 
 async function checkAi() {
-  try { aiReady = (await api("/api/status")).ai === "ready"; } catch { aiReady = false; }
+  try {
+    const { ai } = await api("/api/status");
+    aiReady = ai === "ready";
+    aiWaking = ai === "waking";
+  } catch { aiReady = false; aiWaking = false; }
+  if (!listener) {
+    el("start").hidden = !canListen();
+    if (!canListen()) showTyping(true);
+  }
   // Do not make "Start speaking" the loudest button when nothing could listen.
   el("start").classList.toggle("primary", aiReady || browserVoice || config.wispr === true);
   el("engine").textContent = aiReady ? "Listening with this app's speech service"
@@ -234,7 +249,7 @@ async function check(final, reason) {
 
 // Without the microphone, "I'm done" shows only while there is typed text to send.
 function syncDone() {
-  if (!listener && !el("start").hidden) el("done").hidden = !dictation.value.trim();
+  if (!listener) el("done").hidden = !dictation.value.trim();
 }
 
 // Start the next stretch of speech fresh so one help request is counted once.
@@ -255,8 +270,8 @@ function apply(result, final, reason) {
     notes.rung = Math.min(3, notes.rung + 1);
     showHint();
     say("You can do it. Here is a small step.");
-    speak(el("hint").textContent);
     freshSegment();
+    speak(el("hint").textContent);
   } else if (result.state === "ECHOLALIA") {
     const refused = result.source === "refusal";
     if (!refused) notes.echoes += 1;
@@ -274,6 +289,7 @@ function apply(result, final, reason) {
     el("keep").hidden = false;
     say("");
     freshSegment();
+    speak(el("anchor").textContent);
   } else if (result.state === "ANSWER_REACHED" && final) {
     capture(result.answer, "voice", result);
   } else if (result.state === "THINKING" && result.source === "stumble") {

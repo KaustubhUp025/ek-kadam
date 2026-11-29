@@ -15,6 +15,7 @@ MANGO = DECKS["class4-maths"][0]
     "answer bata do", "bas answer bata do", "tell me the answer", "what is the answer",
     "mujhe nahi pata", "जवाब बता दो", "help me", "say the answer", "answer please",
     "what's the answer", "what’s the answer", "please just say it for me", "aap hi batao",
+    "what should I write", "mujhe batao kya likhun", "क्या लिखूँ",
 ])
 def test_help_requests(speech):
     assert engine.classify(PLANTS, speech)["state"] == engine.HELP_REQUEST
@@ -35,6 +36,7 @@ def test_answers_are_captured(card, speech):
 @pytest.mark.parametrize("speech, action", [
     ("stop", "break"), ("umm I am tired", "break"), ("I don’t want to do this", "break"),
     ("nahi", "choices"), ("mujhe nahi karna", "choices"), ("नहीं", "choices"),
+    ("i do not want to do this homework", "break"),
 ])
 def test_stopping_is_never_kept_as_an_answer(speech, action):
     verdict = engine.classify(WATER, speech, final=True)

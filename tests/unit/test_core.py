@@ -136,3 +136,24 @@ def test_huge_image_is_refused_before_decoding():
     Image.new("1", (6000, 6000)).save(out, "PNG")
     with pytest.raises(HTTPException):
         ingest.to_images(out.getvalue())
+
+
+def test_pdf_with_huge_embedded_image_is_refused():
+    import io
+
+    import fitz
+    from fastapi import HTTPException
+    from PIL import Image
+
+    from app import ingest
+
+    def pdf_with(side):
+        picture = io.BytesIO()
+        Image.new("1", (side, side)).save(picture, "PNG")
+        with fitz.open() as document:
+            document.new_page().insert_image(fitz.Rect(0, 0, 200, 200), stream=picture.getvalue())
+            return document.tobytes()
+
+    assert ingest.to_images(pdf_with(400))
+    with pytest.raises(HTTPException):
+        ingest.to_images(pdf_with(6000))

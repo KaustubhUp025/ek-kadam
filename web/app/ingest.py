@@ -26,7 +26,14 @@ def to_images(data: bytes) -> list[bytes]:
 
             pages = []
             with fitz.open(stream=data, filetype="pdf") as document:
-                for page in list(document)[:MAX_PAGES]:
+                selected = list(document)[:MAX_PAGES]
+                # Rendering decodes embedded images, so check their declared sizes first.
+                # Each item is (xref, smask, width, height, ...); a soft mask costs as much again.
+                pixels = sum(item[2] * item[3] * (2 if item[1] else 1)
+                             for page in selected for item in page.get_images(full=True))
+                if pixels > MAX_PIXELS:
+                    raise ValueError("PDF images too large")
+                for page in selected:
                     scale = min(2.0, MAX_SIDE / max(page.rect.width, page.rect.height))
                     pixmap = page.get_pixmap(matrix=fitz.Matrix(scale, scale))
                     pages.append(_shrink(Image.open(io.BytesIO(pixmap.tobytes("png")))))

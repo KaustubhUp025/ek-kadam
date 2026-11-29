@@ -312,7 +312,11 @@ async function begin() {
     deck = store.get("deck", []);
     store.remove("session");
   }
-  if (!deck.length) { location.href = "/"; return; }
+  // The approval gate is enforced here too: typing /child must not skip the parent's check.
+  if (!deck.length || (!isDemo && deck.some((c) => c.parent_approved !== true))) {
+    location.href = "/";
+    return;
+  }
   wire();
   entry();
   render();

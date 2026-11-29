@@ -23,7 +23,9 @@ _day = {"date": "", "count": 0}
 
 
 def ai_enabled() -> bool:
-    return bool(os.getenv("BRAIN_URL")) and os.getenv("BRAIN_ENABLED", "1") == "1"
+    """GPU spending is off unless an access code is set: the port may be reachable."""
+    return (bool(os.getenv("BRAIN_URL")) and bool(access_code())
+            and os.getenv("BRAIN_ENABLED", "1") == "1")
 
 
 def access_code() -> str:

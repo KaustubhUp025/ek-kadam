@@ -171,3 +171,22 @@ def test_busy_pdf_renderer_replies_503_instead_of_queueing(monkeypatch):
         assert refused.value.status_code == 503
     finally:
         ingest._pdf_slot.release()
+
+
+def test_ai_stays_off_without_an_access_code(monkeypatch):
+    from app import guard
+    monkeypatch.setenv("BRAIN_URL", "http://brain.invalid")
+    monkeypatch.delenv("ACCESS_CODE", raising=False)
+    assert not guard.may_use_ai(None, "anyone")
+
+
+def test_forwarded_header_cannot_dodge_limits(monkeypatch):
+    from app import guard
+    monkeypatch.delenv("TRUST_PROXY", raising=False)
+    monkeypatch.setattr(guard, "PER_MINUTE", 3)
+    guard._hits.clear()
+    client = TestClient(app)
+    codes = [client.get("/api/status", headers={"x-forwarded-for": f"10.0.0.{n}"}).status_code
+             for n in range(5)]
+    guard._hits.clear()
+    assert codes[-1] == 429

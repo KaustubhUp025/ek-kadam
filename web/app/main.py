@@ -1,6 +1,7 @@
 """Ek Kadam web service. Starts with no keys and no models."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
@@ -16,8 +17,9 @@ app = FastAPI(title="Ek Kadam", docs_url=None, redoc_url=None)
 
 
 def _client(request: Request) -> str:
+    # Anyone can send this header. Trust it only behind a proxy that appends to it (Cloud Run).
     forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded:
+    if forwarded and os.getenv("TRUST_PROXY") == "1":
         return forwarded.split(",")[-1].strip()
     return request.client.host if request.client else "?"
 

@@ -15,7 +15,13 @@ let previousAnswer = "";
 let log = [];
 
 const dictation = el("dictation");
-const paste = watchForPaste(dictation, () => { if (listener) check(true, "paste"); });
+const paste = watchForPaste(dictation, () => {
+  if (!listener) return;
+  // A paste shows Wispr is in use even if the box was not ticked: from now on
+  // a pause must never submit before Wispr's words arrive.
+  if (!config.wispr) { config.wispr = true; saveSettings({ wispr: true }); }
+  check(true, "paste");
+});
 
 function freshEntry(card) {
   return { question: card.question_literal, subject: card.subject, answer: "", how: "",

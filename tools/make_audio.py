@@ -51,6 +51,7 @@ def lines() -> list[tuple[str, str]]:
                 wanted.append(("app", example))
     tour = json.loads((WEB / "static" / "tour.json").read_text(encoding="utf-8"))
     wanted += [("narrator", tour["intro"]), ("narrator", tour["outro"])]
+    wanted += [("child", text) for text in tour["extra_child_lines"]]
     for moment in tour["moments"]:
         wanted += [("narrator", moment["before"]), ("narrator", moment["after"]),
                    ("child", moment["heard"])]

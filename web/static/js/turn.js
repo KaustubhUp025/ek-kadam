@@ -1,5 +1,6 @@
 // Child screen: one card, one turn at a time.
-const isDemo = new URLSearchParams(location.search).has("demo");
+// The old scripted demo is now the narrated tour on the judge page.
+if (new URLSearchParams(location.search).has("demo")) location.replace("/judge#tour");
 const config = settings();
 const INTERIM_PAUSE = 1500;
 
@@ -15,10 +16,10 @@ let previousAnswer = "";
 let log = [];
 
 // False means under-16 safe mode: no Wispr paste and no browser speech service.
-const thirdParty = !isDemo && thirdPartyVoiceAllowed(config);
+const thirdParty = thirdPartyVoiceAllowed(config);
 if (!thirdParty) config.wispr = false;
 // The browser's speech service: for confirmed speakers, or in under-16 mode if the parent allowed it.
-const browserVoice = !isDemo && hasBrowserSpeech()
+const browserVoice = hasBrowserSpeech()
   && (thirdParty || childBrowserSpeechAllowed(config));
 const WISPR_OFF = "Wispr is off in this mode. Speak, type or tap a picture.";
 
@@ -40,15 +41,12 @@ function freshEntry(card) {
 
 const card = () => deck[index];
 const entry = () => (log[index] ??= freshEntry(card()));
-const save = () => { if (!isDemo) store.set("session", log); else store.set("demoSession", log); };
+const save = () => store.set("session", log);
 
+// Never while the microphone is open: the app would hear itself.
 function speak(text) {
-  if (el("mute").getAttribute("aria-pressed") === "true" || listener || !window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "en-IN";
-  utterance.rate = el("slower").getAttribute("aria-pressed") === "true" ? 0.7 : 0.85;
-  speechSynthesis.speak(utterance);
+  if (el("mute").getAttribute("aria-pressed") === "true" || listener) return;
+  Voice.play(text, { rate: el("slower").getAttribute("aria-pressed") === "true" ? 0.85 : 1 });
 }
 
 function say(message) {
@@ -110,9 +108,18 @@ function render() {
   setListening(false);
   showHeard("");
   showTyping(thirdParty);      // Wispr pastes into the box, so it stays open for confirmed speakers
-  el("typeToggle").hidden = thirdParty || isDemo;
+  el("typeToggle").hidden = thirdParty;
   say("");
-  if (!isDemo) speak(card().question_literal);
+  // Back to a finished card, or back from a break on one: keep the answer and the way forward.
+  if (log[index]?.answer) showCaptured(log[index].answer);
+  else speak(card().question_literal);
+}
+
+function showCaptured(answer) {
+  el("answering").hidden = true;
+  el("captured").hidden = false;
+  el("answerText").textContent = answer;
+  el("next").textContent = index === deck.length - 1 ? "Finish ✓" : "Next question →";
 }
 
 function setListening(on) {
@@ -132,10 +139,10 @@ function endListening() {
 const focusDictation = () => { if (thirdParty) dictation.focus(); };
 
 async function checkAi() {
-  try { aiReady = !isDemo && (await api("/api/status")).ai === "ready"; } catch { aiReady = false; }
+  try { aiReady = (await api("/api/status")).ai === "ready"; } catch { aiReady = false; }
   // Do not make "Start speaking" the loudest button when nothing could listen.
-  el("start").classList.toggle("primary", isDemo || aiReady || browserVoice || config.wispr === true);
-  el("engine").textContent = isDemo ? "" : aiReady ? "Listening with this app's speech service"
+  el("start").classList.toggle("primary", aiReady || browserVoice || config.wispr === true);
+  el("engine").textContent = aiReady ? "Listening with this app's speech service"
     : browserVoice ? "Listening with your browser's speech service (audio goes to the browser maker)"
       : "Voice is off, so nothing you say is sent. Tap a picture or type.";
 }
@@ -151,7 +158,7 @@ function showHeard(text) {
 }
 
 async function startTurn() {
-  window.speechSynthesis?.cancel();
+  Voice.stop();
   endListening();
   paste.clear();
   el("captured").hidden = true;
@@ -200,15 +207,15 @@ function onPause(silent, heardSpeech) {
   }
 }
 
-async function check(final, reason, demoText, demoCleaned) {
+async function check(final, reason) {
   if (checking && reason !== "paste" && reason !== "done") return null;
   const mine = turnId;
   const body = new FormData();
   body.append("card", JSON.stringify(card()));
   body.append("echo_phrases", JSON.stringify(config.echoPhrases));
   body.append("final", final);
-  body.append("cleaned", demoText ? demoCleaned || "" : dictation.value);
-  body.append("browser_text", demoText || listener?.text || "");
+  body.append("cleaned", dictation.value);
+  body.append("browser_text", listener?.text || "");
   const audio = listener?.blob();
   if (audio && aiReady) body.append("audio", audio, "turn.webm");
   checking = true;
@@ -251,12 +258,15 @@ function apply(result, final, reason) {
     speak(el("hint").textContent);
     freshSegment();
   } else if (result.state === "ECHOLALIA") {
-    notes.echoes += 1;
+    const refused = result.source === "refusal";
+    if (!refused) notes.echoes += 1;
     freshSegment();
     if (result.action === "break") { openBreak(); return; }
     const mine = turnId;
-    setTimeout(() => { if (mine === turnId) showChoices(); }, isDemo ? 300 : 2000);
-    say("You can talk, or tap a picture.");
+    setTimeout(() => { if (mine === turnId) showChoices(); }, 2000);
+    const line = refused ? "That's okay. Tap a picture, or take a break." : "You can talk, or tap a picture.";
+    say(line);
+    speak(line);
   } else if (result.state === "OFF_TOPIC_DRIFT") {
     notes.redirects += 1;
     el("anchor").textContent = `Nice thought! Let's come back to: ${card().question_literal}`;
@@ -289,11 +299,9 @@ function capture(answer, how, result) {
   endListening();
   paste.clear();
   save();
-  el("answering").hidden = true;
-  el("captured").hidden = false;
+  showCaptured(full);
   el("anchor").hidden = true;
-  el("answerText").textContent = full;
-  el("next").textContent = index === deck.length - 1 ? "Finish ✓" : "Next question →";
+  speak("Answer captured.");
   say("");
 }
 
@@ -301,7 +309,6 @@ function go(step) {
   previousAnswer = "";
   endListening();
   if (index + step >= deck.length) {
-    if (isDemo) { say("End of the demo."); location.href = "/sheet?demo"; return; }
     location.href = "/sheet";
     return;
   }
@@ -313,9 +320,9 @@ function go(step) {
 function openBreak() {
   endListening();       // discard this turn and any late paste
   paste.clear();
-  window.speechSynthesis?.cancel();
   el("break").hidden = false;
   el("resume").focus();
+  speak("Break time. There is no hurry.");
 }
 
 let sendingFor = -1;    // the turn whose "I'm done" is in flight
@@ -381,12 +388,12 @@ function wire() {
   el("back").onclick = () => go(-1);
   el("breakButton").onclick = openBreak;
   el("resume").onclick = () => { el("break").hidden = true; render(); el("start").focus(); };
-  el("mute").onclick = (e) => { if (toggle(e.target)) speechSynthesis.cancel(); };
+  el("mute").onclick = (e) => { if (toggle(e.target)) Voice.stop(); };
   el("slower").onclick = (e) => toggle(e.target);
   el("still").onclick = (e) => document.body.classList.toggle("still", toggle(e.target));
   holdToLeave(el("grownups"));
   window.addEventListener("focus", () => { if (listener) focusDictation(); });
-  if (!thirdParty && !isDemo) {
+  if (!thirdParty) {
     for (const type of ["paste", "drop"]) {
       dictation.addEventListener(type, (e) => { e.preventDefault(); say(WISPR_OFF); });
     }
@@ -395,18 +402,11 @@ function wire() {
 }
 
 async function begin() {
-  if (isDemo) {
-    const samples = await api("/api/samples");
-    deck = samples.find((d) => d.id === "class4-evs").cards;
-    config.wispr = false;
-    config.echoPhrases = [];
-    store.remove("demoSession");
-  } else {
-    deck = store.get("deck", []);
-    store.remove("session");
-  }
+  if (new URLSearchParams(location.search).has("demo")) return;   // being redirected
+  deck = store.get("deck", []);
+  store.remove("session");
   // The approval gate is enforced here too: typing /child must not skip the parent's check.
-  if (!deck.length || (!isDemo && deck.some((c) => c.parent_approved !== true))) {
+  if (!deck.length || deck.some((c) => c.parent_approved !== true)) {
     location.href = "/";
     return;
   }
@@ -414,8 +414,7 @@ async function begin() {
   entry();
   render();
   await checkAi();
-  if (isDemo) runDemo();
-  else if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
     say("Tap “Read to me” to hear the question.");
   }
 }

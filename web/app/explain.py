@@ -14,9 +14,10 @@ from pydantic import BaseModel, Field
 
 from . import cards, engine, guard
 
-# The slim Python image does not know these, and would serve the page's art and fonts as text.
+# The slim Python image does not know these, and would serve art, fonts and audio as text.
 mimetypes.add_type("image/webp", ".webp")
 mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("audio/mpeg", ".mp3")
 
 PAGE = Path(__file__).resolve().parent.parent / "static" / "judge.html"
 

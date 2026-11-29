@@ -1,0 +1,20 @@
+/* Tour controls and folded extras. Values come from tokens.css. */
+.tour-bar { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 40;
+  width: min(760px, calc(100% - 20px)); background: var(--water-900, #0b3a43); color: var(--on-water, #fff);
+  border-radius: var(--radius-m, 18px); padding: 10px 14px; box-shadow: var(--shadow-2, 0 12px 30px #0006); }
+.tour-bar p { margin: 2px 0; }
+.tour-bar .tour-line { min-height: 3em; line-height: 1.45; }
+.tour-bar small { color: var(--on-water-soft, #bfe6e0); }
+.tour-bar .row { gap: 8px; }
+.tour-bar button { min-height: 40px; padding: 4px 14px; }
+body.touring { padding-bottom: 200px; }
+body.touring .path-pond { height: 150px; }
+.hero-skip { color: var(--on-water, #fff); align-self: center; }
+
+.tour-summary { scroll-margin-top: 12px; }
+.tour-summary li { margin-bottom: 10px; }
+.tour-summary .answer { margin: 2px 0; }
+.sound { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+.sound input { width: auto; }
+details.more { margin: 12px 0; }
+details.more > summary { cursor: pointer; font-weight: 700; padding: 8px 0; }

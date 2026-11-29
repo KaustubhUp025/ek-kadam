@@ -9,12 +9,6 @@
 </head>
 <body>
 <main>
-  <div id="demoBanner" class="note" hidden>
-    <b>Scripted demo</b> · simulated child speech, real engine.
-    <div id="demoNote"></div>
-    <div><i id="demoSpeech"></i></div>
-  </div>
-
   <div class="steps panel">
     <b>Start</b>
     <div class="track" id="track"></div>
@@ -23,10 +17,10 @@
   <div class="row between">
     <span><span id="stepLabel"></span> · <span id="subject"></span></span>
     <div class="row toggles">
-      <button type="button" id="mute" aria-pressed="false">Mute voice</button>
       <details class="comfort">
-        <summary>Comfort</summary>
+        <summary>Sound and comfort</summary>
         <div class="row">
+          <button type="button" id="mute" aria-pressed="false">Mute voice</button>
           <button type="button" id="slower" aria-pressed="false">Slower</button>
           <button type="button" id="still" aria-pressed="false">Freeze motion</button>
         </div>
@@ -86,9 +80,9 @@
 </div>
 
 <script src="/static/js/state.js"></script>
+<script src="/static/js/voice.js"></script>
 <script src="/static/js/vad.js"></script>
 <script src="/static/js/wispr.js"></script>
-<script src="/static/js/demo.js"></script>
 <script src="/static/js/turn.js"></script>
 </body>
 </html>

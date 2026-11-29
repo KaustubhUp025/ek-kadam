@@ -18,8 +18,8 @@ const SCENARIOS = [
 const STAGES = [
   { id: "words", ask: "Has anything been said yet?", detail: (f) => `${f.content_words} meaningful words` },
   { id: "help", ask: "Is the child asking for the answer?", detail: () => "English, Hinglish and Hindi phrasings" },
-  { id: "phrase", ask: "Is it a phrase the parent listed?",
-    detail: (f) => (f.parent_phrase ? `Matched “${f.parent_phrase}”` : "Phrases this child often repeats") },
+  { id: "phrase", ask: "A parent’s phrase, or “stop” or “nahi”?",
+    detail: (f) => (f.parent_phrase ? `Matched “${f.parent_phrase}”` : "Phrases this child repeats, and bare refusals") },
   { id: "echo", ask: "Are they repeating the question?",
     detail: (f) => `${Math.round(f.echo_overlap * 100)}% of the words are the question’s; the limit is ${Math.round(f.echo_threshold * 100)}%` },
   { id: "idea", ask: "Is there an idea of their own?",
@@ -51,8 +51,10 @@ function showPath(found) {
     const status = fired < 0 ? "" : i === fired ? "fired" : stage.id === "model" ? "skipped"
       : i < fired ? "passed" : "skipped";
     const verdict = status === "fired"
-      ? (found.state === "ECHOLALIA" && found.action === "break" ? "Echo: open the break screen."
-        : VERDICTS[found.state]) : null;
+      ? (found.source === "refusal" ? (found.action === "break" ? "Wants to stop: open the break screen."
+          : "A no: offer pictures. Nothing is kept as an answer.")
+        : found.state === "ECHOLALIA" && found.action === "break" ? "Echo: open the break screen."
+          : VERDICTS[found.state]) : null;
     path.append(make("li", { class: status, style: `--i: ${i}` },
       make("b", {}, stage.ask),
       make("small", {}, found && stage.id !== "model" && status !== "skipped" ? stage.detail(found.facts)
@@ -79,6 +81,23 @@ function choices(card, labels) {
     make("img", { src: ICONS[c.icon] || ICONS.star, alt: "" }), c.label)));
 }
 
+// What the app says aloud for a result, or null when the right thing is silence.
+// `rung` is the hint step already reached for this card.
+function replyLine(card, result) {
+  if (result.state === "HELP_REQUEST") {
+    return rung === 1 ? "I can't tell the answer. Look at the coloured words."
+      : card.scaffolding_ladder.rung_2_similar_example || "Read the question once more, slowly.";
+  }
+  if (result.state === "ECHOLALIA") {
+    if (result.action === "break") return "Break time. There is no hurry.";
+    return result.source === "refusal" ? "That's okay. Tap a picture, or take a break."
+      : "You can talk, or tap a picture.";
+  }
+  if (result.state === "OFF_TOPIC_DRIFT") return `Nice thought! Let's come back to: ${card.question_literal}`;
+  if (result.state === "ANSWER_REACHED") return "Answer captured.";
+  return result.source === "stumble" ? "Take your time." : null;
+}
+
 // The same messages the child screen shows (js/turn.js).
 function showChild(card, result) {
   const view = el("childView");
@@ -97,7 +116,7 @@ function showChild(card, result) {
       : "Hint step 3 of 3. Two choices, the child still decides."));
   } else if (result.state === "ECHOLALIA") {
     if (result.action === "break") add(make("p", { class: "answer" }, "Break time. There is no hurry."));
-    else add(make("p", {}, "You can talk, or tap a picture."), choices(card));
+    else add(make("p", {}, replyLine(card, result)), choices(card));
   } else if (result.state === "OFF_TOPIC_DRIFT") {
     add(make("p", { class: "note anchor" }, `Nice thought! Let's come back to: ${card.question_literal}`));
   } else if (result.state === "ANSWER_REACHED") {
@@ -142,6 +161,32 @@ async function send(url, options) {
   return response.json();
 }
 
+// Before a card's first turn: its question, no result, no path.
+function resetLab(card) {
+  request += 1;
+  el("said").textContent = "Waiting for the child.";
+  showChild(card);
+  showPath(null);
+  el("record").hidden = true;
+  el("verdictLine").hidden = true;
+  el("labError").hidden = true;
+  press(null);
+}
+
+// An example or your own words: hear the child line, then the app's reply.
+async function act(card, options, child = false) {
+  stopTour();
+  Voice.stop();
+  const mine = request + 1;
+  const pending = run(card, options);
+  if (child && el("sound").checked) await Voice.play(options.heard, { who: "child" });
+  const result = await pending;
+  if (result && mine === request && el("sound").checked) {
+    const reply = replyLine(card, result);
+    if (reply) await Voice.play(reply);
+  }
+}
+
 async function run(card, { heard, cleaned = "", final = false, phrases = [], spoken = false }) {
   const mine = ++request;
   el("labError").hidden = true;
@@ -168,11 +213,13 @@ async function run(card, { heard, cleaned = "", final = false, phrases = [], spo
     el("verdictLine").textContent = el("path").querySelector(".verdict")?.textContent || "";
     el("verdictLine").hidden = !el("verdictLine").textContent;
     el("scenarios").scrollIntoView({ block: "start" });   // keep cause and effect on one screen
+    return result;
   } catch (error) {
     if (mine !== request) return;
     el("labError").textContent = error.message;
     el("labError").hidden = false;
   }
+  return null;
 }
 
 // The pond ripples while the page is listening (a state, not the microphone level).
@@ -186,6 +233,8 @@ function setUpSpeech() {
   let active = null;
   el("speak").onclick = () => {
     if (active) { active.stop(); return; }
+    stopTour();
+    Voice.stop();
     const recognition = new Recognition();
     recognition.lang = el("speakLang").value;
     const card = cards[el("ownCard").value];
@@ -200,7 +249,7 @@ function setUpSpeech() {
       if (!heard) return;
       note.textContent = "Sent. Press again to say something else.";
       press(null);
-      run(card, { heard, final: true, spoken: true });
+      act(card, { heard, final: true, spoken: true });
     };
     active = recognition;
     el("speak").textContent = "Stop listening";
@@ -230,7 +279,7 @@ async function begin() {
       press(button);
       el("ownText").value = "";
       el("ownCard").value = scenario.card;
-      run(cards[scenario.card], scenario);
+      act(cards[scenario.card], scenario, true);
     });
     el("scenarios").append(button);
   });
@@ -242,7 +291,7 @@ async function begin() {
     const heard = el("ownText").value.trim();
     if (!heard) { el("ownText").focus(); return; }
     press(null);
-    run(cards[el("ownCard").value], { heard, final: true });
+    act(cards[el("ownCard").value], { heard, final: true });
   });
 }
 

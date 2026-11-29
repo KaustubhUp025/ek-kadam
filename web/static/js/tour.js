@@ -102,6 +102,7 @@ async function startTour() {
     skipping = false;
     const card = cards[moment.card];
     el("tourStep").textContent = `${i + 1} of ${script.moments.length} · ${moment.title}`;
+    el("verdictLine").hidden = true;
     if (moment.card !== shown) {
       shown = moment.card;
       resetLab(card);

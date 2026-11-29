@@ -50,7 +50,8 @@ function cardEditor(card, number) {
 }
 
 function renderCards() {
-  el("preview").hidden = !deck.length;
+  el("noCards").hidden = deck.length > 0;
+  el("approveAll").hidden = !deck.length;
   el("cards").textContent = "";
   deck.forEach((card, i) => el("cards").append(cardEditor(card, i)));
 }
@@ -127,7 +128,7 @@ function voiceNote() {
   const why = aiState === "waking" ? "Our speech service is waking up. Wait for “AI ready”."
     : aiState === "unreachable" ? "The app server did not answer. Trying again."
     : settings().codeRejected ? "That access code was not accepted."
-      : aiState === "locked" ? "Enter the access code to use our speech service."
+      : aiState === "locked" ? "To use our speech service, enter the access code under More settings."
         : "Our speech service is not set up here.";
   if (el("browserSpeech").checked && !hasBrowserSpeech()) {
     el("voiceNote").textContent = `${why} This browser has no speech service; use Chrome.`;
@@ -209,8 +210,9 @@ async function begin() {
   el("approveAll").onclick = () => { deck.forEach((c) => { c.parent_approved = true; }); persist(); renderCards(); };
   el("wordlist").onclick = async () => {
     const words = [...new Set(deck.flatMap((c) => c.ncert_keywords))].join(", ");
-    try { await navigator.clipboard.writeText(words); el("ingestStatus").textContent = `Copied: ${words}`; }
-    catch { el("ingestStatus").textContent = words; }
+    if (!words) { el("wordStatus").textContent = "Add homework first."; return; }
+    try { await navigator.clipboard.writeText(words); el("wordStatus").textContent = `Copied: ${words}`; }
+    catch { el("wordStatus").textContent = words; }
   };
   el("startSession").onclick = () => {
     if (!deck.length) el("startStatus").textContent = "Add homework or load a sample first.";
@@ -230,6 +232,7 @@ async function begin() {
   };
 
   renderCards();
+  el("lastSheet").hidden = !store.get("session", []).length;
   showStatus();
   const samples = await api("/api/samples");
   samples.forEach((sample) => el("samples").append(make("button", {

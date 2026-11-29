@@ -7,13 +7,13 @@
   <link rel="icon" href="/static/assets/art/logo.svg">
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/static/judge.css">
+  <link rel="stylesheet" href="/static/judge-tour.css">
 </head>
 <body class="judge">
 <header class="top">
   <a class="brand" href="/judge"><img src="/static/assets/art/logo.svg" alt="">Ek Kadam</a>
   <nav class="row">
-    <a href="#try">Try it</a>
-    <a href="/child?demo">Scripted demo</a>
+    <label class="sound"><input type="checkbox" id="sound" checked> Sound</label>
     <a href="/">Parent app</a>
   </nav>
 </header>
@@ -26,10 +26,10 @@
         Indian school homework. A child talks; the app waits, brings them back, offers a smaller
         step, and writes down <b>their own</b> words.</p>
       <p class="row">
-        <a class="button go big" href="#try">Try to make it answer</a>
-        <a class="button big" href="/child?demo">Watch a 1-minute session</a>
+        <button type="button" class="button go big" id="playTour">Play the narrated tour</button>
+        <a class="hero-skip" href="#try">or try to make it answer</a>
       </p>
-      <p class="hero-note">No microphone, keys or sign-up needed. You can speak if you like.</p>
+      <p class="hero-note">Under two minutes, with sound. No microphone, keys or sign-up.</p>
     </div>
     <div class="pond hero-pond" data-pond="welcome">
       <img class="pond-still" src="/static/assets/art/pond.webp" width="1200" height="699" alt="">
@@ -39,16 +39,16 @@
 
   <section id="try" aria-labelledby="tryTitle">
     <h2 id="tryTitle">Say something as the child</h2>
-    <p class="muted">Press a button to send simulated speech, or say something yourself. Both go to the real
-      <code>/api/turn</code> rules engine, so the same words always give the same result.</p>
+    <p class="muted">Speak, or press an example. Everything goes to the real rules engine, so the same words
+      always give the same result.</p>
     <div class="lab">
       <div class="screen">
-        <div class="chips" id="scenarios"></div>
         <div class="speak-row" id="speakRow" hidden>
           <button type="button" class="primary" id="speak">Say it yourself</button>
           <select id="speakLang" aria-label="Speech language"><option value="en-IN">English or Hinglish</option><option value="hi-IN">हिन्दी</option></select>
           <span class="muted" id="speakNote" role="status">Adults only. Audio goes to your browser’s maker.</span>
         </div>
+        <div class="chips" id="scenarios"></div>
         <p id="labError" class="note" role="alert" hidden></p>
         <p class="verdict-line" id="verdictLine" role="status" hidden></p>
         <h3>What the child sees</h3>
@@ -60,12 +60,15 @@
         <p class="promise">Every word on this screen comes from the parent-approved card, a fixed
           message, or what was just said.</p>
         <form class="own" id="own">
-          <label for="ownText">Or type your own, in English, Hinglish or Hindi. Aged 16 or over with Wispr Flow? Dictate into this box.</label>
+          <label for="ownText">Or type, in English, Hinglish or Hindi. Aged 16 or over with Wispr Flow? Dictate into this box.</label>
           <div class="own-row">
-            <select id="ownCard" aria-label="Homework question"></select>
             <input type="text" id="ownText" maxlength="300" placeholder="Type here, then press Send">
             <button type="submit" class="primary">Send</button>
           </div>
+          <details class="more">
+            <summary>Change the homework question</summary>
+            <select id="ownCard" aria-label="Homework question"></select>
+          </details>
         </form>
       </div>
       <div class="decided">
@@ -89,6 +92,17 @@
     </div>
   </section>
 
+  <section class="panel tour-summary" id="tourSummary" hidden>
+    <h2>What the grown-up gets</h2>
+    <ol id="tourAnswers"></ol>
+    <p class="row">
+      <a class="button" href="/sheet?demo">Open the session sheet</a>
+      <button type="button" id="replayTour">Play again</button>
+    </p>
+  </section>
+
+  <details class="more why-fold">
+  <summary>Why not ask a general assistant? Limits and testing</summary>
   <section class="why">
     <h2>Why not ask a general assistant?</h2>
     <div class="statement">
@@ -128,17 +142,31 @@
       </article>
       <article class="limits">
         <h3>Testing status and limits</h3>
-        <p>64 automated tests pass. Speech to text and answer judging were tried with computer-generated
+        <p>80 automated tests pass. Speech to text and answer judging were tried with computer-generated
           voices. Real Wispr Flow use on this page has not been verified.</p>
         <p>No autistic child has tried it yet; that is the next step. It supports homework. It does not
           teach, assess or diagnose, and we do not claim it improves learning.</p>
       </article>
     </div>
   </section>
+  </details>
 </main>
 
+<div class="tour-bar" id="tourBar" role="region" aria-label="Tour" hidden>
+  <small id="tourStep"></small>
+  <p class="tour-line" aria-live="polite"><b id="tourWho"></b> <span id="tourText"></span></p>
+  <div class="row">
+    <button type="button" id="tourPause">Pause</button>
+    <button type="button" id="tourSkip">Skip</button>
+    <button type="button" id="tourTry">Try it yourself</button>
+    <button type="button" id="tourStop">Close</button>
+  </div>
+</div>
+
 <script src="/static/js/state.js"></script>
+<script src="/static/js/voice.js"></script>
 <script src="/static/js/judge.js"></script>
+<script src="/static/js/tour.js"></script>
 <script type="module" src="/static/js/pond.js"></script>
 </body>
 </html>

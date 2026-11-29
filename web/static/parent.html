@@ -6,6 +6,7 @@
   <title>Ek Kadam · Parent setup</title>
   <link rel="icon" href="/static/assets/art/logo.svg">
   <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/judge-tour.css">
 </head>
 <body>
 <main>
@@ -21,11 +22,8 @@
     </div>
   </header>
   <div class="judge-call">
-    <div><b>Judging this? See it in 60 seconds.</b><br>Try to make it give the answer. No mic or keys.</div>
-    <div class="row">
-      <a class="button" href="/judge">See how it decides</a>
-      <a class="button" href="/child?demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l11 7-11 7Z"/></svg>Watch a session</a>
-    </div>
+    <div><b>Judging this? Hear it work.</b><br>A narrated tour, then try to make it answer. No mic or keys.</div>
+    <div class="row"><a class="button" href="/judge#tour">Open the judge tour</a></div>
   </div>
 
   <nav aria-label="Setup steps">
@@ -67,31 +65,18 @@
     </details>
   </section>
 
-  <section class="panel journey-target" id="preview" hidden>
+  <section class="panel journey-target" id="preview">
     <h2><span class="stepnum"></span>Check every card</h2>
     <p class="muted">Your child only ever sees words that are on these cards.</p>
+    <p id="noCards">No cards yet. Load a sample or add homework above.</p>
     <div id="cards"></div>
     <div class="row">
       <button type="button" id="approveAll">Approve all</button>
-      <button type="button" id="wordlist">Copy wordlist for Wispr's dictionary</button>
     </div>
   </section>
 
   <section class="panel journey-target" id="child">
     <h2><span class="stepnum"></span>Your child</h2>
-    <div class="grid2">
-      <div>
-        <label for="echo">Phrases your child often repeats (one per line).
-          Add “= break” to open the break screen.</label>
-        <textarea id="echo" rows="3" placeholder="Chhota Bheem time = break"></textarea>
-      </div>
-      <div>
-        <label for="patience">How long to wait after they stop: <b id="patienceValue"></b> seconds</label>
-        <input type="range" id="patience" min="3" max="8" step="1">
-        <div id="codeRow" hidden>
-          <label for="code">Access code: wakes the speech service (about 2 minutes)</label>
-          <input type="password" id="code" autocomplete="off">
-        </div>
         <fieldset>
           <legend>Who will speak the answers?</legend>
           <p><label><input type="radio" name="speaker" value="under16" id="under16">
@@ -107,21 +92,33 @@
             (<span id="shortcut"></span>)</label></p>
         </fieldset>
         <p class="note" id="voiceNote" hidden></p>
+    <details class="more">
+      <summary>More settings: repeated phrases, waiting time, access code, Wispr test</summary>
+        <label for="echo">Phrases your child often repeats (one per line).
+          Add “= break” to open the break screen.</label>
+        <textarea id="echo" rows="3" placeholder="Chhota Bheem time = break"></textarea>
+        <label for="patience">How long to wait after they stop: <b id="patienceValue"></b> seconds</label>
+        <input type="range" id="patience" min="3" max="8" step="1">
+        <div id="codeRow" hidden>
+          <label for="code">Access code: wakes the speech service (about 2 minutes)</label>
+          <input type="password" id="code" autocomplete="off">
+        </div>
         <label for="wisprTest">Test: click here, press the shortcut, say a few words, press it again</label>
         <textarea id="wisprTest" rows="2"></textarea>
         <p id="wisprResult" role="status"></p>
         <p class="muted">If Wispr asks whether you are in a meeting, turn that off before your child
           starts: Wispr → Settings → Notetaker → Meeting detection →
           “Automatically detect any call”.</p>
-      </div>
-    </div>
+        <p><button type="button" id="wordlist">Copy wordlist for Wispr's dictionary</button></p>
+        <p id="wordStatus" role="status"></p>
+    </details>
     <p class="note">Wispr Flow and browser speech send audio to their makers' servers.
       A parent should agree before a child uses them. Answers are stored only in this browser.</p>
   </section>
 
   <p class="row start-row">
     <button type="button" class="primary mic" id="startSession">Start child session</button>
-    <a class="button" href="/sheet">Last session sheet</a>
+    <a class="button" id="lastSheet" href="/sheet" hidden>Last session sheet</a>
   </p>
   <p id="startStatus" role="status"></p>
 </main>

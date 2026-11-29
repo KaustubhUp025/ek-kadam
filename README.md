@@ -15,17 +15,21 @@ Open <http://localhost:8080> in Chrome.
 
 ## What to try
 
-**In a hurry? Open <http://localhost:8080/judge>.** Press a button to send simulated child
-speech to the real engine and see which rule decided, or type your own and try to make it answer.
-No mic or keys.
+1. **Open <http://localhost:8080/judge> and press "Play the narrated tour"** (under two minutes,
+   with sound). A simulated child pauses, drifts, repeats the question and asks for the answer.
+   Every verdict comes from the real rules engine.
+2. **Try to make it answer.** Press an example, type, or (in Chrome) say it yourself.
+3. **On <http://localhost:8080>**, load a sample, choose who will speak and start a child session.
+   To speak without the AI service, tick "allow Chrome's speech service" or confirm the 16+ mode.
+   Say "answer bata do": you get a hint, never the answer.
 
-1. **Try the demo.** A one-minute scripted run (simulated child speech, real decision engine):
-   a thinking pause, drifting to cricket, echoing the question, asking for the answer, and a
-   tap-only answer.
-2. **Load a sample, choose who will speak, then Start child session.** To try voice with no AI
-   service, tick "allow Chrome's speech service" (or confirm the 16+ mode).
-3. **Say "answer bata do".** You get a hint, never the answer. Finish, then open the session
-   sheet to copy the answers into a notebook.
+## Voices
+
+The tour, the sample questions and the app's fixed replies are spoken with clips made once with
+Gemini TTS (`gemini-3.8-flash-tts`) and committed in `web/static/audio/`. The running app calls no
+voice service and needs no key. The child's voice in the tour is synthetic and labelled simulated.
+Words without a clip (a parent's own cards) use the browser's voice. To remake the clips after
+changing a line: `python tools/make_audio.py --project YOUR_GCP_PROJECT`.
 
 ## Who speaks: two modes
 
@@ -51,6 +55,8 @@ words end the turn. The page's microphone can make Wispr think you are in a meet
 | Answer reached | an attempt is made, right or not | "Answer captured" |
 | Off-topic drift | talk unrelated to the card | a quiet pointer back to the question |
 | Thinking | silence or fillers | nothing changes |
+
+A bare "stop", "nahi" or "I am tired" is never kept as an answer: it opens pictures or a break.
 
 Questions, hints and choices come only from cards a parent has approved; the one other text is
 "I heard: ..." with the child's own words as recognised (recognition can be wrong). The judging

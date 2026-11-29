@@ -5,7 +5,8 @@ html { scroll-behavior: smooth; }
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3);
   max-width: var(--page-wide); margin: 0 auto; padding: var(--space-3) var(--space-4); }
 .top nav { gap: var(--space-5); }
-.top nav a { font-weight: 700; text-decoration: none; }
+.top nav a { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 700; text-decoration: none; }
+.judge .top .sound { min-height: var(--target); }
 .top nav a:hover { text-decoration: underline; }
 
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); background: var(--water-900);
@@ -17,7 +18,7 @@ html { scroll-behavior: smooth; }
 .hero .row { margin-top: var(--space-5); }
 .hero-note { color: var(--on-water-soft); font-size: var(--text-s); }
 .hero-pond { min-height: 480px; }
-.hero-pond canvas { mask-image: linear-gradient(90deg, transparent, #000 22%); }
+.hero-pond canvas { mask-image: linear-gradient(90deg, transparent, #000 14%); }
 .pond-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 28% center; }
 .ready > .pond-still { display: none; }
 .big { font-size: 1.1rem; padding: 13px 24px; }
@@ -138,6 +139,7 @@ html { scroll-behavior: smooth; }
   .hero-pond canvas { mask-image: linear-gradient(transparent, #000 30%); }
 }
 @media (max-width: 480px) {
+  .judge .tour-bar button { padding: 4px 10px; font-size: var(--text-s); }
   .screen, .decided { padding: var(--space-4); }
   .statement { padding: var(--space-5); }
   .path-pond { height: 230px; }

@@ -39,6 +39,7 @@
   --shadow-1: 0 1px 2px rgb(7 43 50 / .08), 0 8px 20px -14px rgb(7 43 50 / .35);
   --shadow-2: 0 2px 4px rgb(7 43 50 / .08), 0 22px 44px -22px rgb(7 43 50 / .45);
   --edge: 0 4px 0;
+  --shade: rgb(7 43 50 / .12);
 
   /* Motion */
   --dur-1: 120ms; --dur-2: 220ms; --dur-3: 450ms; --dur-4: 600ms;

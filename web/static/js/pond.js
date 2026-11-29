@@ -278,7 +278,7 @@ function hopper(pond, light, rest) {
 /* ---------- The welcome scene ---------- */
 function welcome(host) {
   const pond = createPond(host, { eye: [0, 4.4, 7], target: [0, 0, 0.1], span: 1.4, reach: [17, 13] });
-  const spots = [[-3.1, 1.3], [-1.6, 0.25], [0.05, 0.75], [1.55, -0.25], [3.05, -1.05]];
+  const spots = [[-2.4, 1.25], [-1.15, 0.25], [0.3, 0.75], [1.65, -0.25], [3.0, -1.05]];
   const tint = color("--stone-400");
   const stones = spots.map(([x, z], i) => {
     const mesh = stone(0.68 - i * 0.025, i * 1.7 + 0.4, tint);

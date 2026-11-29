@@ -71,6 +71,7 @@ Hyperlegible for everything read or pressed. Both self-hosted, OFL. The child's 
 ## Elevation & Depth
 
 - `--shadow-1` surfaces, `--shadow-2` heroes. Soft, offset, never a glow.
+- `--shade` is the soft second shadow under a stone.
 - Pressable things have a solid lower edge (`--edge`) and sink 3px when pressed, like a pebble.
 - Stones have a darker lower edge; the current one sits higher.
 
@@ -89,6 +90,7 @@ Buttons are pills, surfaces `--radius-l`, fields `--radius-s`, progress and deci
 | Form | Text, textarea, choice, drop zone | Visible label; drop zone lifts its arrow on drag |
 | Indicator | Progress stones, verdict, note, pill | State is also said in words or shape, not colour alone |
 | Navigation | Top bar, setup path | The setup path is a real sequence, so it may be numbered |
+| Navigation | Tour bar (`judge-tour.css`) | Fixed to the bottom while the narrated tour plays; caption, Pause, Skip, Close. The path pond shrinks and names only the deciding rule |
 | Brand | Logo, wordmark, pond | The pond is decoration plus a picture of the decision |
 | Signature | Decision pond (`js/pond.js`) | One stone per engine rule, in engine order; the light stops at the rule that decided. The text list is the record |
 

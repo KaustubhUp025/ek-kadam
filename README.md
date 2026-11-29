@@ -5,13 +5,54 @@ It helps a child start, stay with and finish **their own** answer. It never supp
 
 Built for the Scaler × Wispr Flow hackathon, "India Runs on Voice", theme: Inclusive education.
 
-> **Status: work in progress.** The rules engine, card format and API are in place.
-> The screens, Docker setup and AI service are being added.
+## Quick start (no keys, no model downloads)
 
-## How a turn works
+```bash
+docker compose up --build
+```
 
-1. The child taps **Start** and speaks, using Wispr Flow's hands-free shortcut if available.
-2. While they speak, a five-state controller decides what to do: keep waiting, offer picture
-   choices (echoed speech), bring them back to the question (drift), open one hint
-   (asking for the answer), or capture the attempt.
-3. The child copies their own words into their notebook.
+Open <http://localhost:8080> in Chrome.
+
+## What to try
+
+1. **Try the demo.** A one-minute scripted run (simulated child speech, real decision engine):
+   a thinking pause, drifting to cricket, echoing the question, asking for the answer, and a
+   tap-only answer.
+2. **Load a sample, then Start child session.** Press *Start speaking* and talk. With
+   [Wispr Flow](https://wisprflow.ai), press its hands-free shortcut (Ctrl + Win + Space) to
+   start and again to finish; the pasted words end the turn.
+3. **Say "answer bata do".** You get a hint, never the answer. Finish, then open the session
+   sheet to copy the answers into a notebook.
+
+## How a turn is decided
+
+| State | When | What the child sees |
+|---|---|---|
+| Help request | asks for the answer | one more rung of hints |
+| Echo | repeats the question or a known phrase | picture choices, or a break |
+| Answer reached | an attempt is made, right or not | "Answer captured" |
+| Off-topic drift | talk unrelated to the card | a quiet pointer back to the question |
+| Thinking | silence or fillers | nothing changes |
+
+Every word the child sees comes from a card a parent has approved. A model, when connected,
+only returns a state label.
+
+## What needs the AI service
+
+Without it (the default above) the app uses its rules engine and Chrome's speech recognition,
+which sends audio to Google. Photo and PDF reading need the GPU service; pasted or dictated text
+still becomes editable cards. The GPU service (Qwen 2.5 VL and faster-whisper on Cloud Run) is in
+progress.
+
+## Privacy
+
+Answers are stored only in your browser. Wispr Flow and browser speech send audio to their
+makers' servers, so a parent should agree before a child uses them. The session sheet is a record
+of how the child worked, not an assessment or diagnosis.
+
+## Tests
+
+```bash
+pip install -r web/requirements.txt pytest
+pytest
+```

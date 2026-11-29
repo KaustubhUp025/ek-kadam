@@ -1,0 +1,11 @@
+# docker compose up --build   then open http://localhost:8080
+# No keys and no model downloads are needed.
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      # Optional: point at your own deployment of brain/ to enable the AI features.
+      BRAIN_URL: ${BRAIN_URL:-}
+      ACCESS_CODE: ${ACCESS_CODE:-}

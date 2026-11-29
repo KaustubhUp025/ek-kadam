@@ -8,6 +8,7 @@ from PIL import Image, ImageOps
 
 MAX_SIDE = 1500
 MAX_PAGES = 3
+MAX_PIXELS = 25_000_000
 
 
 def _shrink(image: Image.Image) -> bytes:
@@ -30,6 +31,9 @@ def to_images(data: bytes) -> list[bytes]:
                     pixmap = page.get_pixmap(matrix=fitz.Matrix(scale, scale))
                     pages.append(_shrink(Image.open(io.BytesIO(pixmap.tobytes("png")))))
             return pages
-        return [_shrink(Image.open(io.BytesIO(data)))]
+        image = Image.open(io.BytesIO(data), formats=["JPEG", "PNG", "WEBP"])
+        if image.width * image.height > MAX_PIXELS:   # checked before decoding
+            raise ValueError("image too large")
+        return [_shrink(image)]
     except Exception as error:  # corrupt or unsupported file
         raise HTTPException(400, "This file could not be read. Use a JPG, PNG or PDF.") from error

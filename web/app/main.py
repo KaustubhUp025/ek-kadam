@@ -1,14 +1,13 @@
 """Ek Kadam web service. Starts with no keys and no models."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, TypeAdapter
 
 from . import brain_client, cards, engine, guard, ingest, merger
 
@@ -39,10 +38,12 @@ def sheet_page():
 
 
 @app.get("/api/status")
-def status(x_access_code: str | None = Header(None)):
-    if not guard.ai_enabled():
+def status(request: Request, x_access_code: str | None = Header(None)):
+    client = _client(request)
+    guard.rate_limit(client)
+    if not guard.ai_enabled() or not guard.budget_left():
         return {"ai": "not_configured", "needs_code": False}
-    if guard.access_code() and x_access_code != guard.access_code():
+    if not guard.code_ok(x_access_code, client):   # never wakes the GPU without the code
         return {"ai": "locked", "needs_code": True}
     ready = brain_client.health()
     return {"ai": "ready" if ready else "waking", "needs_code": bool(guard.access_code())}
@@ -54,16 +55,25 @@ def samples():
 
 
 class CompileText(BaseModel):
-    text: str
+    text: str = Field(max_length=20_000)
 
 
 class CheckCard(BaseModel):
-    card: dict
+    card: cards.Card
+
+
+class EchoPhrase(BaseModel):
+    phrase: str = Field(max_length=80)
+    action: str = Field("choices", max_length=10)
+
+
+PHRASES = TypeAdapter(list[EchoPhrase])
 
 
 @app.post("/api/check")
-def check_card(body: CheckCard):
-    return {"warnings": cards.leak_warnings(body.card)}
+def check_card(body: CheckCard, request: Request):
+    guard.rate_limit(_client(request))
+    return {"warnings": cards.leak_warnings(body.card.model_dump())}
 
 
 @app.post("/api/compile/text")
@@ -72,7 +82,7 @@ def compile_text(body: CompileText, request: Request, x_access_code: str | None 
     text = body.text.strip()[: guard.MAX_TEXT]
     if not text:
         raise HTTPException(400, "Add some homework text first.")
-    if guard.may_use_ai(x_access_code):
+    if guard.may_use_ai(x_access_code, _client(request)):
         made = cards.clean_cards(brain_client.compile_cards(text=text) or [])
         if made:
             return {"cards": made, "engine": "model"}
@@ -83,7 +93,7 @@ def compile_text(body: CompileText, request: Request, x_access_code: str | None 
 async def compile_file(request: Request, file: UploadFile = File(...),
                        x_access_code: str | None = Header(None)):
     guard.rate_limit(_client(request))
-    if not guard.may_use_ai(x_access_code):
+    if not guard.may_use_ai(x_access_code, _client(request)):
         raise HTTPException(503, "Photo reading needs the AI service, which is not set up "
                                  "here. Paste the questions as text instead.")
     data = await guard.read_limited(file, guard.MAX_UPLOAD)
@@ -107,13 +117,15 @@ async def turn(request: Request,
                x_access_code: str | None = Header(None)):
     """Classify what the child has said so far in this turn."""
     guard.rate_limit(_client(request))
+    if len(card) > guard.MAX_JSON or len(echo_phrases) > guard.MAX_JSON:
+        raise HTTPException(413, "Card data is too large.")
     try:
-        card_data, phrases = json.loads(card), json.loads(echo_phrases)
-        assert isinstance(card_data, dict) and isinstance(phrases, list)
-    except (ValueError, AssertionError) as error:
+        card_data = cards.Card.model_validate_json(card).model_dump()
+        phrases = [p.model_dump() for p in PHRASES.validate_json(echo_phrases)[:20]]
+    except ValueError as error:
         raise HTTPException(400, "Bad card data.") from error
 
-    use_ai = guard.may_use_ai(x_access_code)
+    use_ai = guard.may_use_ai(x_access_code, _client(request))
     heard, heard_by = browser_text.strip()[: guard.MAX_TEXT], "browser" if browser_text else "none"
     if audio is not None and use_ai:
         data = await guard.read_limited(audio, guard.MAX_AUDIO)
@@ -123,14 +135,16 @@ async def turn(request: Request,
             heard, heard_by = whisper.strip(), "whisper"
 
     cleaned = cleaned.strip()[: guard.MAX_TEXT]
-    merged = merger.merge(card_data, heard, cleaned)
+    heard = heard[: guard.MAX_TEXT]
+    merged = await run_in_threadpool(merger.merge, card_data, heard, cleaned)
     judge = brain_client.judge if use_ai else None
 
     # A help request or echo in either transcript counts: cleanup may remove repeats.
     verdict = await run_in_threadpool(
         engine.classify, card_data, merged["text"], phrases, final, judge)
     if cleaned and heard:
-        raw_verdict = engine.classify(card_data, heard, phrases, final)
+        raw_verdict = await run_in_threadpool(
+            engine.classify, card_data, heard, phrases, final)
         if raw_verdict["state"] in {engine.HELP_REQUEST, engine.ECHOLALIA} \
                 and verdict["state"] != engine.ANSWER_REACHED:
             verdict = raw_verdict

@@ -1,0 +1,138 @@
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import cards, engine, merger
+from app.main import app
+
+DECKS = {d["id"]: d["cards"] for d in cards.load_samples()}
+PLANTS, WATER, MILK = DECKS["class4-evs"]
+MANGO = DECKS["class4-maths"][0]
+
+
+@pytest.mark.parametrize("speech", [
+    "answer bata do", "bas answer bata do", "tell me the answer", "what is the answer",
+    "mujhe nahi pata", "जवाब बता दो", "help me",
+])
+def test_help_requests(speech):
+    assert engine.classify(PLANTS, speech)["state"] == engine.HELP_REQUEST
+
+
+@pytest.mark.parametrize("card,speech", [
+    (PLANTS, "plants ko sunlight chahiye khana banane ke liye"),
+    (PLANTS, "to make food"),
+    (PLANTS, "पौधे को खाना बनाने के लिए धूप चाहिए"),
+    (WATER, "tap band karna"),
+    (MILK, "cow"),
+    (MANGO, "24 mangoes"),
+])
+def test_answers_are_captured(card, speech):
+    assert engine.classify(card, speech, final=True)["state"] == engine.ANSWER_REACHED
+
+
+def test_echo_of_question():
+    assert engine.classify(PLANTS, "why do green plants need sunlight")["state"] == engine.ECHOLALIA
+    assert engine.classify(WATER, "save water at home")["state"] == engine.ECHOLALIA
+
+
+def test_question_words_plus_answer_is_not_echo():
+    result = engine.classify(PLANTS, "green plants need sunlight to make food", final=True)
+    assert result["state"] == engine.ANSWER_REACHED
+
+
+def test_parent_phrase_maps_to_break():
+    phrases = [{"phrase": "Chhota Bheem time", "action": "break"}]
+    result = engine.classify(PLANTS, "chhota bheem time", phrases)
+    assert (result["state"], result["action"]) == (engine.ECHOLALIA, "break")
+
+
+def test_drift_and_thinking():
+    drift = "mujhe cricket bahut pasand hai Virat Kohli six maarta hai"
+    assert engine.classify(PLANTS, drift)["state"] == engine.OFF_TOPIC_DRIFT
+    assert engine.classify(PLANTS, "umm uh")["state"] == engine.THINKING
+    assert engine.classify(PLANTS, "plants", final=False)["state"] == engine.THINKING
+
+
+def test_wrong_number_is_still_an_attempt():
+    result = engine.classify(MANGO, "I think there are 20 of them in it", final=True)
+    assert result["state"] == engine.ANSWER_REACHED
+
+
+def test_model_label_is_restricted_to_known_states():
+    result = engine.classify(PLANTS, "they like it a lot", final=True, judge=lambda c, t: "SAY THIS")
+    assert result["source"] == "rules"
+
+
+def test_bundled_hints_do_not_leak_answers():
+    for card in [c for deck in DECKS.values() for c in deck]:
+        leaks = [w for w in cards.leak_warnings(card) if w.startswith(("The example", "Highlights"))]
+        assert not leaks, (card["question_literal"], leaks)
+
+
+def test_leaking_hint_is_removed():
+    bad = json.loads(json.dumps(PLANTS))
+    bad["scaffolding_ladder"]["rung_2_similar_example"] = "Plants use it to make food."
+    assert cards.clean_cards([bad])[0]["scaffolding_ladder"]["rung_2_similar_example"] == ""
+    assert cards.clean_cards([bad])[0]["parent_approved"] is False
+
+
+def test_split_dictated_diary():
+    text = ("Question 1, why do plants need sunlight; Question 2, a basket has 4 rows of "
+            "6 mangoes how many mangoes")
+    assert len(cards.split_questions(text)) == 2
+
+
+def test_merge_never_invents_words():
+    heard = "um plants ko sunlight chahiye khana khana banane"
+    cleaned = "Plants ko some light chahiye khana banane."
+    result = merger.merge(PLANTS, heard, cleaned)
+    allowed = set(heard.split()) | set(cleaned.split())
+    assert set(result["text"].split()) <= allowed
+    assert "sunlight" in result["text"]
+    assert result["fillers_heard"] == 1
+
+
+def test_api_works_without_keys(monkeypatch):
+    monkeypatch.delenv("BRAIN_URL", raising=False)
+    client = TestClient(app)
+    assert client.get("/").status_code == 200
+    assert client.get("/api/status").json()["ai"] == "not_configured"
+    made = client.post("/api/compile/text", json={"text": "Why do plants need sunlight?"}).json()
+    assert made["engine"] == "rules" and made["cards"]
+    turn = client.post("/api/turn", data={"card": json.dumps(PLANTS),
+                                          "browser_text": "answer bata do"}).json()
+    assert turn["state"] == engine.HELP_REQUEST
+    photo = client.post("/api/compile/file", files={"file": ("a.png", b"x", "image/png")})
+    assert photo.status_code == 503
+
+
+def test_oversized_and_malformed_input_is_rejected():
+    client = TestClient(app)
+    huge = {**PLANTS, "concept_rubric": {"required": [["x"] * 1000]}}
+    assert client.post("/api/check", json={"card": huge}).status_code == 422
+    assert client.post("/api/turn", data={"card": json.dumps(huge)}).status_code == 400
+    assert client.post("/api/turn", data={"card": "x" * 30_000}).status_code == 413
+
+
+def test_wrong_access_code_locks_and_never_probes_gpu(monkeypatch):
+    from app import brain_client
+    monkeypatch.setenv("BRAIN_URL", "http://brain.invalid")
+    monkeypatch.setenv("ACCESS_CODE", "correct-horse")
+    monkeypatch.setattr(brain_client, "health", lambda: pytest.fail("GPU was probed"))
+    client = TestClient(app)
+    replies = [client.get("/api/status", headers={"x-access-code": f"guess{n}"}) for n in range(12)]
+    assert replies[0].json()["ai"] == "locked" and replies[-1].status_code == 429
+
+
+def test_huge_image_is_refused_before_decoding():
+    import io
+
+    from fastapi import HTTPException
+    from PIL import Image
+
+    from app import ingest
+    out = io.BytesIO()
+    Image.new("1", (6000, 6000)).save(out, "PNG")
+    with pytest.raises(HTTPException):
+        ingest.to_images(out.getvalue())

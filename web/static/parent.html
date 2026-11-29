@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ek Kadam · Parent setup</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<main>
+  <div class="row between">
+    <h1>Ek Kadam</h1>
+    <span class="pill" id="aiStatus">Checking AI…</span>
+  </div>
+  <p>A voice-first homework co-pilot for autistic children. It helps a child finish
+    <b>their own</b> answer and never gives the answer.</p>
+  <p class="row">
+    <a class="button primary" href="/child?demo">▶ Try the demo (no mic, no keys)</a>
+    <span class="muted">About 1 minute</span>
+  </p>
+
+  <section class="panel">
+    <h2>1. Add today's homework</h2>
+    <div class="row" id="samples"></div>
+    <div class="grid2">
+      <div>
+        <label for="file">Photo, WhatsApp screenshot or PDF of the homework</label>
+        <input type="file" id="file" accept="image/*,application/pdf">
+        <p class="muted">Remove names before uploading. Needs the AI service.</p>
+      </div>
+      <div>
+        <label for="text">Read the school diary aloud with Wispr Flow, or paste the questions</label>
+        <textarea id="text" rows="5" placeholder="Question 1, why do plants need sunlight? Question 2, …"></textarea>
+        <div class="row">
+          <button type="button" id="dictate">🎙️ Read diary aloud</button>
+          <button type="button" class="primary" id="compile">Make cards</button>
+        </div>
+      </div>
+    </div>
+    <p id="ingestStatus" role="status"></p>
+  </section>
+
+  <section class="panel" id="preview" hidden>
+    <h2>2. Check every card</h2>
+    <p class="muted">Your child only ever sees words that are on these cards.</p>
+    <div id="cards"></div>
+    <div class="row">
+      <button type="button" id="approveAll">Approve all</button>
+      <button type="button" id="wordlist">Copy wordlist for Wispr's dictionary</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>3. Your child</h2>
+    <div class="grid2">
+      <div>
+        <label for="echo">Phrases your child often repeats (one per line).
+          Add “= break” to open the break screen.</label>
+        <textarea id="echo" rows="3" placeholder="Chhota Bheem time = break"></textarea>
+      </div>
+      <div>
+        <label for="patience">How long to wait after they stop: <b id="patienceValue"></b> seconds</label>
+        <input type="range" id="patience" min="3" max="8" step="1">
+        <p><label><input type="checkbox" id="wispr"> We will use Wispr Flow
+          (<span id="shortcut"></span>) to answer</label></p>
+        <label for="wisprTest">Test: click here, press the shortcut, say a few words, press it again</label>
+        <textarea id="wisprTest" rows="2"></textarea>
+        <p id="wisprResult" role="status"></p>
+      </div>
+    </div>
+    <div id="codeRow" hidden>
+      <label for="code">Access code for the AI service</label>
+      <input type="password" id="code">
+    </div>
+    <p class="note">Wispr Flow and browser speech send audio to their makers' servers.
+      A parent should agree before a child uses them. Answers are stored only in this browser.</p>
+  </section>
+
+  <p class="row">
+    <button type="button" class="primary mic" id="startSession">Start child session →</button>
+    <a class="button" href="/sheet">Last session sheet</a>
+  </p>
+  <p id="startStatus" role="status"></p>
+</main>
+<script src="/static/js/state.js"></script>
+<script src="/static/js/wispr.js"></script>
+<script src="/static/js/parent.js"></script>
+</body>
+</html>

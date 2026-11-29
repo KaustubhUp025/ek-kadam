@@ -1,0 +1,325 @@
+// Child screen: one card, one turn at a time.
+const isDemo = new URLSearchParams(location.search).has("demo");
+const config = settings();
+const INTERIM_PAUSE = 1500;
+
+let deck = [];
+let index = 0;
+let turnId = 0;
+let listener = null;
+let aiReady = false;
+let checking = false;
+let checkedThisPause = false;
+let lastResult = null;
+let previousAnswer = "";
+let log = [];
+
+const dictation = el("dictation");
+const paste = watchForPaste(dictation, () => { if (listener) check(true, "paste"); });
+
+function freshEntry(card) {
+  return { question: card.question_literal, subject: card.subject, answer: "", how: "",
+    heard: "", cleaned: "", heardBy: "", diff: [], pauses: 0, echoes: 0, redirects: 0,
+    helps: 0, rung: 0, fillers: 0, selfCorrections: 0 };
+}
+
+const card = () => deck[index];
+const entry = () => (log[index] ??= freshEntry(card()));
+const save = () => { if (!isDemo) store.set("session", log); else store.set("demoSession", log); };
+
+function speak(text) {
+  if (el("mute").getAttribute("aria-pressed") === "true" || listener || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "en-IN";
+  utterance.rate = el("slower").getAttribute("aria-pressed") === "true" ? 0.7 : 0.95;
+  speechSynthesis.speak(utterance);
+}
+
+function say(message) {
+  el("status").textContent = message || "";
+}
+
+function renderQuestion() {
+  const text = card().question_literal;
+  const marks = entry().rung >= 1 ? card().scaffolding_ladder.rung_1_highlights : [];
+  const node = el("question");
+  node.textContent = "";
+  if (!marks.length) { node.textContent = text; return; }
+  const escaped = marks.map((m) => m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  text.split(new RegExp(`(${escaped.join("|")})`, "i")).forEach((part) => {
+    const hit = marks.some((m) => m.toLowerCase() === part.toLowerCase());
+    node.append(hit ? make("mark", {}, part) : part);
+  });
+}
+
+function showChoices(labels) {
+  const box = el("choices");
+  box.textContent = "";
+  const all = card().tap_choices;
+  const shown = labels?.length ? all.filter((c) => labels.includes(c.label)) : all;
+  shown.forEach((choice) => box.append(make("button", {
+    type: "button", onmousedown: (e) => e.preventDefault(),
+    onclick: () => capture(choice.label, "tap"),
+  }, make("span", { "aria-hidden": "true" }, ICONS[choice.icon] || "⭐"), choice.label)));
+  box.hidden = !shown.length;
+}
+
+function showHint() {
+  const ladder = card().scaffolding_ladder;
+  const rung = entry().rung;
+  el("hint").hidden = rung < 1;
+  if (rung === 1) el("hint").textContent = "I can't tell the answer. Look at the coloured words.";
+  if (rung >= 2) el("hint").textContent = ladder.rung_2_similar_example
+    || "Read the question once more, slowly.";
+  renderQuestion();
+  if (rung >= 3 && ladder.rung_3_narrow_choices.length) showChoices(ladder.rung_3_narrow_choices);
+}
+
+function render() {
+  el("track").textContent = "";
+  deck.forEach((_, i) => el("track").append(
+    make("span", { class: i === index ? "now" : log[i]?.answer ? "done" : "" })));
+  el("stepLabel").textContent = `Step ${index + 1} of ${deck.length}`;
+  el("subject").textContent = card().subject;
+  el("captured").hidden = true;
+  el("answering").hidden = false;
+  el("anchor").hidden = true;
+  el("keep").hidden = true;
+  el("choices").hidden = true;
+  showHint();
+  paste.clear();
+  setListening(false);
+  say("");
+}
+
+function setListening(on) {
+  el("start").hidden = on;
+  el("done").hidden = !on;
+  el("done").classList.toggle("listening", on);
+}
+
+function endListening() {
+  turnId += 1;           // any reply still on the way is ignored
+  listener?.stop();
+  listener = null;
+  el("without").hidden = true;
+  setListening(false);
+}
+
+async function startTurn() {
+  window.speechSynthesis?.cancel();
+  endListening();
+  paste.clear();
+  el("captured").hidden = true;
+  el("answering").hidden = false;
+  el("keep").hidden = true;
+  lastResult = null;
+  checkedThisPause = false;
+  setListening(true);
+  dictation.focus();
+  say(config.wispr ? `Your turn. Press ${shortcutName()}, talk, press it again.`
+    : "Your turn. Take your time.");
+  listener = new Listener({ useBrowserSpeech: !aiReady, onPause, onError: say });
+  await listener.start();
+  dictation.focus();
+}
+
+function onPause(silent, heardSpeech) {
+  if (silent === 0) { checkedThisPause = false; return; }
+  const patience = (config.patience + (el("slower").getAttribute("aria-pressed") === "true" ? 2 : 0)) * 1000;
+  if (!heardSpeech) return;
+  if (silent >= patience) {
+    if (config.wispr && !dictation.value.trim()) {
+      say(`Finished? Press ${shortcutName()} again. ⌨️`);   // never submit by itself
+    } else if (!checking) {
+      listener.quietSince = performance.now();
+      check(true, "pause");
+    }
+  } else if (silent >= INTERIM_PAUSE && !checkedThisPause && !checking && !config.wispr) {
+    checkedThisPause = true;
+    entry().pauses += 1;
+    check(false, "pause");
+  }
+}
+
+async function check(final, reason, demoText) {
+  if (checking && reason !== "paste" && reason !== "done") return null;
+  const mine = turnId;
+  const body = new FormData();
+  body.append("card", JSON.stringify(card()));
+  body.append("echo_phrases", JSON.stringify(config.echoPhrases));
+  body.append("final", final);
+  body.append("cleaned", demoText ? "" : dictation.value);
+  body.append("browser_text", demoText || listener?.text || "");
+  const audio = listener?.blob();
+  if (audio && aiReady) body.append("audio", audio, "turn.webm");
+  checking = true;
+  try {
+    const result = await api("/api/turn", { method: "POST", body });
+    if (mine !== turnId) return null;   // child pressed Break, Back or Next
+    apply(result, final, reason);
+    return result;
+  } catch (error) {
+    if (mine === turnId) say("That did not go through. Tap I'm done again, or tap a picture.");
+    return null;
+  } finally {
+    checking = false;
+  }
+}
+
+// Start the next stretch of speech fresh so one help request is counted once.
+function freshSegment() {
+  listener?.reset();
+  paste.clear();
+}
+
+function apply(result, final, reason) {
+  const notes = entry();
+  lastResult = result;
+  el("anchor").hidden = true;
+  el("keep").hidden = true;
+  if (result.state === "HELP_REQUEST") {
+    notes.helps += 1;
+    notes.rung = Math.min(3, notes.rung + 1);
+    showHint();
+    say("You can do it. Here is a small step.");
+    speak(el("hint").textContent);
+    freshSegment();
+  } else if (result.state === "ECHOLALIA") {
+    notes.echoes += 1;
+    freshSegment();
+    if (result.action === "break") { openBreak(); return; }
+    const mine = turnId;
+    setTimeout(() => { if (mine === turnId) showChoices(); }, isDemo ? 300 : 2000);
+    say("You can talk, or tap a picture.");
+  } else if (result.state === "OFF_TOPIC_DRIFT") {
+    notes.redirects += 1;
+    el("anchor").textContent = `Nice thought! Let's come back to: ${card().question_literal}`;
+    el("anchor").hidden = false;   // shown, never spoken while recording
+    el("keep").hidden = false;
+    say("");
+    freshSegment();
+  } else if (result.state === "ANSWER_REACHED" && final) {
+    capture(result.answer, "voice", result);
+  } else if (result.state === "THINKING" && reason === "done") {
+    say("I did not hear words yet. Say it again, or tap a picture.");
+  }
+  save();
+}
+
+function capture(answer, how, result) {
+  const notes = entry();
+  const full = [previousAnswer, answer].filter(Boolean).join(" ").trim();
+  if (!full) return;
+  previousAnswer = "";
+  Object.assign(notes, { answer: full, how });
+  if (result) {
+    Object.assign(notes, { heard: result.heard, cleaned: result.cleaned, heardBy: result.heard_by,
+      diff: result.diff });
+    notes.fillers += result.fillers_heard;
+    notes.selfCorrections += result.self_corrections;
+  }
+  endListening();
+  paste.clear();
+  save();
+  el("answering").hidden = true;
+  el("captured").hidden = false;
+  el("anchor").hidden = true;
+  el("answerText").textContent = full;
+  el("next").textContent = index === deck.length - 1 ? "Finish ✓" : "Next question →";
+  say("");
+}
+
+function go(step) {
+  previousAnswer = "";
+  endListening();
+  if (index + step >= deck.length) {
+    if (isDemo) { say("End of the demo."); location.href = "/sheet?demo"; return; }
+    location.href = "/sheet";
+    return;
+  }
+  index = Math.max(0, index + step);
+  entry();
+  render();
+}
+
+function openBreak() {
+  endListening();       // discard this turn and any late paste
+  paste.clear();
+  window.speechSynthesis?.cancel();
+  el("break").hidden = false;
+}
+
+async function done() {
+  if (!listener) return;
+  if (config.wispr && !dictation.value.trim()) {
+    say(`Press ${shortcutName()} once more so your words can arrive.`);
+    const mine = turnId;
+    setTimeout(() => { if (mine === turnId) el("without").hidden = false; }, 4000);
+    return;
+  }
+  await check(true, "done");
+}
+
+function toggle(button) {
+  const on = button.getAttribute("aria-pressed") !== "true";
+  button.setAttribute("aria-pressed", String(on));
+  return on;
+}
+
+function holdToLeave(button) {
+  let timer;
+  const cancel = () => clearTimeout(timer);
+  button.addEventListener("pointerdown", () => {
+    timer = setTimeout(() => { location.href = "/"; }, 2000);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((e) => button.addEventListener(e, cancel));
+}
+
+function wire() {
+  // Buttons used during a turn must not take focus away from the Wispr field.
+  for (const id of ["done", "keep", "without", "pictures"]) {
+    el(id).addEventListener("mousedown", (e) => e.preventDefault());
+  }
+  el("start").onclick = startTurn;
+  el("done").onclick = done;
+  el("without").onclick = () => { el("without").hidden = true; check(true, "done"); };
+  el("keep").onclick = () => capture(lastResult?.answer, "voice", lastResult);
+  el("pictures").onclick = () => showChoices(entry().rung >= 3
+    ? card().scaffolding_ladder.rung_3_narrow_choices : undefined);
+  el("read").onclick = () => speak(card().question_literal);
+  el("next").onclick = () => go(1);
+  el("more").onclick = () => { previousAnswer = entry().answer; startTurn(); };
+  el("back").onclick = () => go(-1);
+  el("breakButton").onclick = openBreak;
+  el("resume").onclick = () => { el("break").hidden = true; render(); };
+  el("mute").onclick = (e) => { if (toggle(e.target)) speechSynthesis.cancel(); };
+  el("slower").onclick = (e) => toggle(e.target);
+  el("still").onclick = (e) => document.body.classList.toggle("still", toggle(e.target));
+  holdToLeave(el("grownups"));
+  window.addEventListener("focus", () => { if (listener) dictation.focus(); });
+}
+
+async function begin() {
+  if (isDemo) {
+    const samples = await api("/api/samples");
+    deck = samples.find((d) => d.id === "class4-evs").cards;
+    config.wispr = false;
+    config.echoPhrases = [];
+    store.remove("demoSession");
+  } else {
+    deck = store.get("deck", []);
+    store.remove("session");
+  }
+  if (!deck.length) { location.href = "/"; return; }
+  wire();
+  entry();
+  render();
+  try { aiReady = !isDemo && (await api("/api/status")).ai === "ready"; } catch { aiReady = false; }
+  el("engine").textContent = isDemo ? "" : aiReady ? "Listening with Whisper"
+    : "Listening with your browser's speech service (audio goes to the browser maker)";
+  if (isDemo) runDemo();
+}
+
+window.addEventListener("DOMContentLoaded", begin);

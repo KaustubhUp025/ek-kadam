@@ -46,7 +46,17 @@ def _post(path: str, payload: dict, timeout: float) -> dict | None:
         return None
 
 
+_health = {"ready": False, "until": 0.0}
+
+
 def health(timeout: float = 4.0) -> bool:
+    """Cached so that page polling cannot keep hitting the GPU service."""
+    if time.time() >= _health["until"]:
+        _health.update(ready=_probe(timeout), until=time.time() + 10)
+    return _health["ready"]
+
+
+def _probe(timeout: float) -> bool:
     try:
         response = httpx.get(_url() + "/health", headers=_auth_headers(), timeout=timeout)
         return response.status_code == 200 and bool(response.json().get("ready"))

@@ -1,0 +1,46 @@
+// Shared storage and API helpers. Session data never leaves this browser except
+// for the single turn being classified.
+const store = {
+  get(key, fallback) {
+    try { return JSON.parse(localStorage.getItem("ek." + key)) ?? fallback; }
+    catch { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem("ek." + key, JSON.stringify(value)); } catch { /* private mode */ }
+  },
+  remove(key) { try { localStorage.removeItem("ek." + key); } catch { /* ignore */ } },
+};
+
+const defaultSettings = { wispr: false, patience: 4, echoPhrases: [], code: "" };
+const settings = () => ({ ...defaultSettings, ...store.get("settings", {}) });
+const saveSettings = (patch) => store.set("settings", { ...settings(), ...patch });
+
+async function api(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (settings().code) headers["x-access-code"] = settings().code;
+  const response = await fetch(path, { ...options, headers });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.detail || `Request failed (${response.status})`);
+  }
+  return response.json();
+}
+
+const postJson = (path, body) => api(path, {
+  method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+});
+
+const ICONS = { leaf: "🌿", moon: "🌙", cloud: "☁️", sun: "☀️", water: "💧", food: "🍲",
+  home: "🏠", book: "📘", number: "🔢", animal: "🐄", person: "🧒", star: "⭐" };
+
+const el = (id) => document.getElementById(id);
+
+function make(tag, attributes = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (name.startsWith("on")) node.addEventListener(name.slice(2), value);
+    else if (value !== false && value != null) node.setAttribute(name, value === true ? "" : value);
+  }
+  node.append(...children.filter((c) => c != null));
+  return node;
+}

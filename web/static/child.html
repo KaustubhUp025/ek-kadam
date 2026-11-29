@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ek Kadam</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<main>
+  <div id="demoBanner" class="note" hidden>
+    <b>Scripted demo</b> · simulated child speech, real engine.
+    <div id="demoNote"></div>
+    <div>🗣️ <i id="demoSpeech"></i></div>
+  </div>
+
+  <div class="steps panel">
+    <b>Start</b>
+    <div class="track" id="track"></div>
+    <b>Done</b>
+  </div>
+  <div class="row between">
+    <span><span id="stepLabel"></span> · <span id="subject"></span></span>
+    <div class="row">
+      <button type="button" id="mute" aria-pressed="false">Mute voice</button>
+      <button type="button" id="slower" aria-pressed="false">Slower</button>
+      <button type="button" id="still" aria-pressed="false">Freeze motion</button>
+    </div>
+  </div>
+
+  <section class="panel">
+    <h1 class="question" id="question"></h1>
+    <div class="row">
+      <button type="button" id="read">🔊 Read to me</button>
+    </div>
+    <p class="note anchor" id="hint" hidden></p>
+    <p class="note anchor" id="anchor" hidden></p>
+  </section>
+
+  <section class="panel" id="answering">
+    <div class="row">
+      <button type="button" class="primary mic" id="start">🎙️ Start speaking</button>
+      <button type="button" class="primary mic" id="done" hidden>✓ I'm done</button>
+      <button type="button" id="pictures">🖼️ Show pictures</button>
+      <button type="button" id="keep" hidden>Keep what I said</button>
+      <button type="button" id="without" hidden>Continue without Wispr</button>
+    </div>
+    <p id="status" role="status"></p>
+    <div class="choices" id="choices" hidden></div>
+    <label for="dictation">Words from Wispr, or type here</label>
+    <textarea id="dictation" rows="2"></textarea>
+    <p class="muted" id="engine"></p>
+  </section>
+
+  <section class="panel" id="captured" hidden>
+    <h2>Answer captured ✓</h2>
+    <p class="question" id="answerText"></p>
+    <div class="row">
+      <button type="button" class="primary mic" id="next">Next question →</button>
+      <button type="button" id="more">Add more</button>
+    </div>
+  </section>
+
+  <div class="row between">
+    <button type="button" id="back">← Go back</button>
+    <button type="button" id="breakButton">☕ Break</button>
+  </div>
+  <p><button type="button" class="grownups" id="grownups">Grown-ups: press and hold 2 seconds</button></p>
+</main>
+
+<div class="overlay" id="break" hidden>
+  <h1>Break time ☕</h1>
+  <p>Breathe. There is no hurry.</p>
+  <p><button type="button" class="primary mic" id="resume">I'm ready</button></p>
+</div>
+
+<script src="/static/js/state.js"></script>
+<script src="/static/js/vad.js"></script>
+<script src="/static/js/wispr.js"></script>
+<script src="/static/js/demo.js"></script>
+<script src="/static/js/turn.js"></script>
+</body>
+</html>

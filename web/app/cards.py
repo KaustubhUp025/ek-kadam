@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import BaseModel, Field
 
@@ -15,29 +16,35 @@ ICONS = ["leaf", "moon", "cloud", "sun", "water", "food", "home", "book", "numbe
          "person", "star"]
 
 
+# Every field is bounded: cards arrive from browsers and from a model.
+Word = Annotated[str, Field(max_length=80)]
+Words = Annotated[list[Word], Field(max_length=25)]
+Line = Annotated[str, Field(max_length=500)]
+
+
 class TapChoice(BaseModel):
-    label: str
-    icon: str = "star"
+    label: Word
+    icon: Word = "star"
 
 
 class Rubric(BaseModel):
-    text: str = ""
-    required: list[list[str]] = Field(default_factory=list)
+    text: Line = ""
+    required: list[Words] = Field(default_factory=list, max_length=5)
 
 
 class Ladder(BaseModel):
-    rung_1_highlights: list[str] = Field(default_factory=list)
-    rung_2_similar_example: str = ""
-    rung_3_narrow_choices: list[str] = Field(default_factory=list)
+    rung_1_highlights: Words = Field(default_factory=list)
+    rung_2_similar_example: Line = ""
+    rung_3_narrow_choices: Words = Field(default_factory=list)
 
 
 class Card(BaseModel):
-    card_id: str
-    subject: str = "Homework"
-    question_literal: str
-    ncert_keywords: list[str] = Field(default_factory=list)
+    card_id: Word
+    subject: Word = "Homework"
+    question_literal: Line
+    ncert_keywords: Words = Field(default_factory=list)
     concept_rubric: Rubric = Field(default_factory=Rubric)
-    tap_choices: list[TapChoice] = Field(default_factory=list)
+    tap_choices: list[TapChoice] = Field(default_factory=list, max_length=6)
     scaffolding_ladder: Ladder = Field(default_factory=Ladder)
     parent_approved: bool = False
 
@@ -97,10 +104,11 @@ def split_questions(text: str) -> list[str]:
 
 def blank_card(number: int, question: str) -> dict:
     """A safe card that needs no model. The parent can add choices and answers."""
-    words = list(dict.fromkeys(content_words(question)))[:4]
+    question = question.strip()[:500]
+    words = [w[:80] for w in dict.fromkeys(content_words(question))][:4]
     return Card(
         card_id=f"q{number}",
-        question_literal=question.strip(),
+        question_literal=question,
         ncert_keywords=words,
         scaffolding_ladder=Ladder(
             rung_1_highlights=words,

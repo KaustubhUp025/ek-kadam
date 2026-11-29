@@ -4,8 +4,12 @@ services:
   web:
     build: .
     ports:
-      - "127.0.0.1:8080:8080"
+      - "8080:8080"
     environment:
       # Optional: point at your own deployment of brain/ to enable the AI features.
       BRAIN_URL: ${BRAIN_URL:-}
       ACCESS_CODE: ${ACCESS_CODE:-}
+      BRAIN_ENABLED: ${BRAIN_ENABLED:-1}
+      BRAIN_TURN_TIMEOUT: ${BRAIN_TURN_TIMEOUT:-6}
+      RATE_PER_MINUTE: ${RATE_PER_MINUTE:-60}
+      DAILY_AI_CALLS: ${DAILY_AI_CALLS:-1500}

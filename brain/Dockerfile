@@ -15,6 +15,6 @@ RUN /venv/bin/python -c "from faster_whisper import download_model; \
 RUN (ollama serve > /tmp/ollama.log 2>&1 &) && sleep 5 && ollama pull qwen2.5vl:7b
 
 WORKDIR /srv
-COPY main.py prompts.py start.sh ./
+COPY main.py audio.py prompts.py start.sh ./
 ENTRYPOINT []
 CMD ["sh", "/srv/start.sh"]

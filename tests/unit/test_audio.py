@@ -58,3 +58,9 @@ def test_length_is_capped(data):
 def test_other_formats_are_refused(data):
     with pytest.raises(audio.UnsupportedAudio):
         audio.decode(data)
+
+
+@pytest.mark.parametrize("rate", [1, 100, 4000, 384000])
+def test_absurd_sample_rates_are_refused(rate):
+    with pytest.raises(audio.UnsupportedAudio):
+        audio.decode(wav(20000 / rate, rate=rate))

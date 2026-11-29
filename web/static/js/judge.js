@@ -178,7 +178,11 @@ async function begin() {
   showChild(cards[0]);
   SCENARIOS.forEach((scenario) => {
     const button = make("button", { type: "button", "aria-pressed": "false" }, scenario.label);
-    button.addEventListener("click", () => { press(button); run(cards[scenario.card], scenario); });
+    button.addEventListener("click", () => {
+      press(button);
+      el("ownCard").value = scenario.card;
+      run(cards[scenario.card], scenario);
+    });
     el("scenarios").append(button);
   });
   cards.forEach((card, i) => el("ownCard").append(make("option", { value: i }, card.question_literal)));

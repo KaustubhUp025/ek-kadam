@@ -100,7 +100,7 @@ function replyLine(card, result) {
     }
     return pictures ? "You can talk, or tap a picture." : "You can talk. Take your time.";
   }
-  if (result.state === "OFF_TOPIC_DRIFT") return `Nice thought! Let's come back to: ${card.question_literal}`;
+  if (result.state === "OFF_TOPIC_DRIFT") return `Let's come back to: ${card.question_literal}`;
   if (result.state === "ANSWER_REACHED") return "Answer captured.";
   return result.source === "stumble" ? "Take your time." : null;
 }
@@ -125,7 +125,7 @@ function showChild(card, result) {
     if (result.action === "break") add(make("p", { class: "answer" }, "Break time. There is no hurry."));
     else add(make("p", {}, replyLine(card, result)), choices(card));
   } else if (result.state === "OFF_TOPIC_DRIFT") {
-    add(make("p", { class: "note anchor" }, `Nice thought! Let's come back to: ${card.question_literal}`));
+    add(make("p", { class: "note anchor" }, `Let's come back to: ${card.question_literal}`));
   } else if (result.state === "ANSWER_REACHED") {
     add(make("h3", {}, "Answer captured"), make("p", { class: "answer" }, result.answer),
       make("p", { class: "muted" }, "Their words, not marked right or wrong. They can say it again."));

@@ -300,7 +300,7 @@ function apply(result, final, reason) {
     speak(line);
   } else if (result.state === "OFF_TOPIC_DRIFT") {
     notes.redirects += 1;
-    el("anchor").textContent = `Nice thought! Let's come back to: ${card().question_literal}`;
+    el("anchor").textContent = `Let's come back to: ${card().question_literal}`;
     el("anchor").hidden = false;   // shown, never spoken while recording
     el("keep").hidden = false;
     say("");

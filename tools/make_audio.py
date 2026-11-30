@@ -38,7 +38,7 @@ FIXED = [
 
 
 def drift_line(question: str) -> str:
-    return f"Nice thought! Let's come back to: {question}"
+    return f"Let's come back to: {question}"
 
 
 def lines() -> list[tuple[str, str]]:

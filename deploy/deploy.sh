@@ -59,18 +59,18 @@ web() {
   access=--no-allow-unauthenticated
   [ "${PUBLIC:-0}" = "1" ] && access=--allow-unauthenticated
   # An env-vars file, not --set-env-vars: gcloud splits that on commas, which a code may contain.
-  local env_file
-  env_file=$(mktemp)
-  trap 'rm -f "$env_file"' EXIT
+  # Global, not local: the EXIT trap runs after this function has returned.
+  ENV_FILE=$(mktemp)
+  trap 'rm -f "${ENV_FILE:-}"' EXIT
   yaml_quote() { local q="'"; printf "'%s'" "${1//$q/$q$q}"; }   # YAML single-quoted string
   {
     echo "BRAIN_URL: $(yaml_quote "$BRAIN_URL")"
     echo "ACCESS_CODE: $(yaml_quote "$ACCESS_CODE")"
     echo "TRUST_PROXY: '1'"
-  } > "$env_file"
+  } > "$ENV_FILE"
   gcloud run deploy ek-kadam-web --project "$PROJECT" --region "$REGION" --image "$REPO/web" \
     --service-account "$SA" --cpu 1 --memory 1Gi --min-instances 0 --max-instances 1 \
-    --env-vars-file "$env_file" $access
+    --env-vars-file "$ENV_FILE" $access
 }
 
 "${1:?usage: deploy.sh brain|web}"

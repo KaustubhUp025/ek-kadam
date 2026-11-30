@@ -100,7 +100,9 @@ engine until it is ready.
 
 ### What we have and have not tested
 
-- **Real users:** the builder and the builder's brother have both used it end to end.
+- **First real user:** the builder's brother, an undergraduate with mild autism and ADHD, used it
+  to complete one of his university history assignments. The builder has used it end to end too.
+  One user and one assignment is a start, not evidence.
 - **Real Wispr Flow on Windows:** a parent dictating the school diary, and a 16+ learner asking
   for the answer and then answering, both recorded in the demo video. The voices in the video are
   synthetic (Gemini TTS) played into the microphone, so Wispr's transcription is real.

@@ -11,17 +11,36 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import io
 import json
 import shutil
 import subprocess
 import tempfile
 import urllib.request
+import wave
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 OUT = WEB / "static" / "audio"
 MODEL = "gemini-3.8-flash-tts"
 VOICES = {"app": "Sulafat", "narrator": "Charon", "child": "Leda"}   # child = simulated
+
+# How each voice speaks: (who is speaking, how). The model reads these as direction, not script.
+# The app and narrator are calm and unhurried. The simulated child speaks the way the app is
+# built for: flat even pitch, long pauses, repeated or restarted words where the line has them.
+STYLE = {
+    "app": ("The app's voice: a patient teacher sitting beside a young autistic child.",
+            "Slow, soft and calm. Warm and low. A gentle pause between sentences. "
+            "Never excited, never rushed."),
+    "narrator": ("A calm narrator showing a homework app to visitors.",
+                 "Calm, warm and unhurried. A short pause between sentences."),
+    "child": ("A seven-year-old autistic Indian child doing homework, speaking Hinglish.",
+              "Small, young, high voice. Flat, even pitch with little rise and fall. Slow, with "
+              "long silent pauses at each ellipsis. Where a word is repeated or cut short, say it "
+              "exactly as written, once. Matter-of-fact: not sad, not acted, not exaggerated."),
+}
+CHILD_PITCH = 1.15   # raise the simulated child's voice a little; tempo is kept
+TRIES = 4
 
 # Fixed messages, word for word as the screens show them (a test checks this).
 FIXED = [
@@ -60,14 +79,44 @@ def lines() -> list[tuple[str, str]]:
     return list(dict.fromkeys(wanted))
 
 
+def prompt(speaker: str, text: str) -> str:
+    """Labelled sections: with plain "Say ...:" the model read the direction aloud."""
+    profile, notes = STYLE[speaker]
+    return (f"# AUDIO PROFILE\n{profile}\n\n### DIRECTOR'S NOTES\n{notes}\n"
+            f"Speak only the transcript. Never read these notes aloud.\n\n#### TRANSCRIPT\n{text}")
+
+
 def clip_name(speaker: str, text: str) -> str:
-    return hashlib.sha256(f"{MODEL}|{VOICES[speaker]}|{text}".encode()).hexdigest()[:16] + ".mp3"
+    key = f"{MODEL}|{VOICES[speaker]}|{prompt(speaker, text)}|{CHILD_PITCH if speaker == 'child' else 1}"
+    return hashlib.sha256(key.encode()).hexdigest()[:16] + ".mp3"
+
+
+def longest(speaker: str, text: str) -> float:
+    """A clip much longer than this read the notes aloud or added words: make it again."""
+    return 4 + len(text) * (0.22 if speaker == "child" else 0.16)
+
+
+def seconds(wav: bytes) -> float:
+    with wave.open(io.BytesIO(wav)) as audio:
+        return audio.getnframes() / audio.getframerate()
 
 
 def synthesize(project: str, token: str, speaker: str, text: str) -> bytes:
+    """The first take that fits; the shortest of the tries if none does."""
+    takes = []
+    for _ in range(TRIES):
+        wav = _synthesize(project, token, speaker, text)
+        if seconds(wav) <= longest(speaker, text):
+            return wav
+        takes.append(wav)
+    print(f"  no take within {longest(speaker, text):.0f}s, kept the shortest: {text}")
+    return min(takes, key=seconds)
+
+
+def _synthesize(project: str, token: str, speaker: str, text: str) -> bytes:
     url = (f"https://aiplatform.googleapis.com/v1/projects/{project}/locations/global/"
            f"publishers/google/models/{MODEL}:generateContent")
-    body = {"contents": [{"role": "user", "parts": [{"text": text}]}],
+    body = {"contents": [{"role": "user", "parts": [{"text": prompt(speaker, text)}]}],
             "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {
                 "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": VOICES[speaker]}}}}}
     request = urllib.request.Request(url, json.dumps(body).encode(), {
@@ -77,12 +126,16 @@ def synthesize(project: str, token: str, speaker: str, text: str) -> bytes:
     return base64.b64decode(part["inlineData"]["data"])
 
 
-def to_mp3(wav: bytes, target: Path) -> None:
+def to_mp3(wav: bytes, target: Path, pitch: float = 1.0) -> None:
     with tempfile.TemporaryDirectory() as folder:
         source = Path(folder) / "clip.wav"
         source.write_bytes(wav)
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(source), "-ac", "1",
-                        "-b:a", "48k", str(target)], check=True)
+        with wave.open(io.BytesIO(wav)) as audio:
+            rate = audio.getframerate()
+        shift = (["-af", f"asetrate={rate * pitch:.0f},aresample={rate},atempo={1 / pitch:.4f}"]
+                 if pitch != 1.0 else [])
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(source), *shift,
+                        "-ac", "1", "-b:a", "48k", str(target)], check=True)
 
 
 def main() -> None:
@@ -97,7 +150,8 @@ def main() -> None:
     for speaker, text in lines():
         name = clip_name(speaker, text)
         if not (OUT / name).exists():
-            to_mp3(synthesize(args.project, token, speaker, text), OUT / name)
+            to_mp3(synthesize(args.project, token, speaker, text), OUT / name,
+                   CHILD_PITCH if speaker == "child" else 1.0)
             print(f"{speaker:9} {text}")
         manifest[speaker][text] = name
     used = {name for clips in manifest.values() for name in clips.values()}

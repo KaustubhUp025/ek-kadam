@@ -22,6 +22,17 @@ async function tourSay(mine, who, text, label) {
   if (paused) await paused;
 }
 
+// Quiet time between speakers, so the app never answers the instant the child stops.
+const AFTER_CHILD = 1500;
+const AFTER_REPLY = 900;
+
+async function tourRest(mine, ms) {
+  if (paused) await paused;
+  if (mine !== tourRun || skipping) return;
+  await new Promise((resolve) => setTimeout(resolve, ms));
+  if (paused) await paused;
+}
+
 function setPaused(on) {
   if (on === Boolean(paused)) return;
   el("tourPause").textContent = on ? "Resume" : "Pause";
@@ -118,6 +129,7 @@ async function startTour() {
     railStep(moment.step || 2);
     await tourSay(mine, "narrator", moment.before, "Narrator");
     await tourSay(mine, "child", moment.heard, "Learner (simulated)");
+    await tourRest(mine, AFTER_CHILD);
     if (!alive()) return;
     const result = await run(card, { ...moment, silent: true });
     if (!result) {
@@ -128,6 +140,7 @@ async function startTour() {
     note(log, card, moment, result);
     const reply = replyLine(card, result);
     await tourSay(mine, "app", reply, "App says");
+    await tourRest(mine, AFTER_REPLY);
     if (moment.cleaned) el("record").scrollIntoView({ block: "center" });
     await tourSay(mine, "narrator", moment.after, "Narrator");
   }

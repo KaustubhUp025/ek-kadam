@@ -1,17 +1,17 @@
 // Judge view: simulated speech goes to the real engine; the path shows which rule fired.
 // Requests use plain fetch, without the access code, so they never wake the GPU.
 const SCENARIOS = [
-  { label: "“Answer bata do”", card: 1, heard: "answer bata do" },
-  { label: "Drifts to cricket", card: 0, heard: "mujhe cricket bahut pasand hai Virat Kohli six maarta hai" },
+  { label: "“Answer bata do”", card: 1, heard: "answer… answer bata do" },
+  { label: "Drifts to cricket", card: 0, heard: "mujhe cricket bahut pasand hai… Virat Kohli… Virat Kohli six maarta hai" },
   { label: "Repeats the question", card: 1, heard: "save water at home" },
   { label: "Parent’s known phrase", card: 1, heard: "chhota bheem time",
     phrases: [{ phrase: "chhota bheem", action: "break" }] },
   { label: "Answers in Hinglish", card: 0, heard: "plants ko sunlight chahiye khana banane ke liye", final: true },
   // Written by us: cleanup turns "sunlight" into "some light", and the card's keywords repair it.
   { label: "Cleanup mishears a word", card: 0, final: true,
-    heard: "umm plants ko sunlight chahiye matlab khana banane ke liye",
+    heard: "umm… p-plants… plants ko sunlight chahiye… matlab… khana banane ke liye",
     cleaned: "Plants ko some light chahiye khana banane ke liye." },
-  { label: "Pauses to think", card: 0, heard: "umm… uh" },
+  { label: "Pauses to think", card: 0, heard: "umm…… uh……" },
 ];
 
 // In the engine's own order (web/app/engine.py, classify).

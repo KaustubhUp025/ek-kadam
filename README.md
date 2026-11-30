@@ -28,6 +28,10 @@ Open <http://localhost:8080> in Chrome.
 The tour, the sample questions and the app's fixed replies are spoken with clips made once with
 Gemini TTS (`gemini-3.8-flash-tts`) and committed in `web/static/audio/`. The running app calls no
 voice service and needs no key. The child's voice in the tour is synthetic and labelled simulated.
+It is directed to speak the way the app is built for: a young child's voice, flat and even
+pitch, long pauses, and repeated or restarted words where the line has them. These are
+patterns some autistic children have, not a portrait of every autistic child. The app's own
+voice is slow and calm, and its replies wait a moment after the child stops.
 Words without a clip (a parent's own cards) use the browser's voice. To remake the clips after
 changing a line: `python tools/make_audio.py --project YOUR_GCP_PROJECT`.
 

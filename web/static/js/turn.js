@@ -314,6 +314,9 @@ function apply(result, final, reason) {
     speak(card().question_literal);   // asked to hear it again: not a hint, not an answer
   } else if (result.state === "ANSWER_REACHED" && final) {
     capture(result.answer, howAnswered(result), result);
+  } else if (result.state === "THINKING" && result.source === "ack") {
+    freshSegment();
+    say("Say your answer in your own words, or tap a picture.");
   } else if (result.state === "THINKING" && result.source === "stumble") {
     say("Take your time.");
   } else if (result.state === "THINKING" && reason === "done") {

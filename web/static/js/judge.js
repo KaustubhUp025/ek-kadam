@@ -238,6 +238,8 @@ async function run(card, { heard, cleaned = "", final = false, phrases = [], spo
     if (mine !== request) return;
     // Never leave the previous result on screen as if it answered this one.
     showPath(null);
+    showChild(card);
+    el("record").hidden = true;
     el("verdictLine").hidden = true;
     el("labError").textContent = error.message;
     el("labError").hidden = false;

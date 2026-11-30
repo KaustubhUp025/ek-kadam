@@ -359,3 +359,32 @@ def test_an_attempt_with_a_plea_is_kept():
 def test_help_inside_an_answer_is_still_an_answer():
     speech = "the metal helps the heat travel up"
     assert engine.classify(SPOON, speech, final=True)["state"] == engine.ANSWER_REACHED
+
+
+@pytest.mark.parametrize("speech", [
+    "I don't get it", "no clue", "not sure", "i dunno", "can you help", "explain", "samjhao",
+    "kaise karu", "how do I do this", "one more hint", "another hint", "हिंट दो", "मुझे जवाब चाहिए",
+    "kya hai answer", "ans batao", "answr plz", "the answer is",
+])
+def test_talk_about_the_task_gets_a_hint(speech):
+    for card in (SPOON, MANGO):
+        assert engine.classify(card, speech, final=True)["state"] == engine.HELP_REQUEST, speech
+
+
+@pytest.mark.parametrize("speech", ["what?", "huh", "pardon", "can you say that again",
+                                    "repeat the question", "sorry what"])
+def test_not_hearing_it_reads_the_question_again(speech):
+    result = engine.classify(SPOON, speech, final=True)
+    assert result["state"] == engine.THINKING and result["action"] == "repeat", speech
+
+
+@pytest.mark.parametrize("speech", ["ok", "yes", "haan", "done", "is it right?", "check my answer"])
+def test_acknowledgements_are_not_answers(speech):
+    result = engine.classify(SPOON, speech, final=True)
+    assert result["state"] == engine.THINKING and result["source"] == "ack", speech
+
+
+@pytest.mark.parametrize("speech", ["water", "metal", "24", "sunlight"])
+def test_short_real_attempts_are_still_kept(speech):
+    card = MANGO if speech == "24" else SPOON
+    assert engine.classify(card, speech, final=True)["state"] == engine.ANSWER_REACHED, speech

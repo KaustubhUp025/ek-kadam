@@ -143,6 +143,36 @@ def wants_repeat(text: str) -> bool:
     return " ".join(t for t in tokens(text) if t not in FILLERS) in REPEATING
 
 
+# Talk about the task rather than an answer. Kept only when every word is one of these, so
+# "water" or "metal carries heat" is still an answer.
+META_GLUE = {"i", "me", "my", "it", "this", "that", "the", "a", "is", "do", "you", "can", "please",
+             "pls", "plz", "one", "more", "another", "some", "not", "no", "dont", "don't", "kya",
+             "hai", "mujhe", "ye", "yeh", "to", "kaise", "karu", "karun", "karoon", "so", "sorry",
+             "say", "again", "question", "mera", "mujhko", "kar", "do", "de", "dedo", "na",
+             "मुझे", "दो", "ये", "यह", "क्या", "है", "मेरा"}
+META_HELP = {"explain", "samjhao", "samjhaiye", "samjha", "hint", "hints", "clue", "answer", "ans",
+             "answr", "jawab", "jawaab", "uttar", "help", "how", "dunno", "idea", "sure", "get",
+             "batao", "bataiye", "chahiye", "kaise", "हिंट", "जवाब", "उत्तर", "चाहिए", "बताओ", "समझाओ", "कैसे"}
+META_REPEAT = {"what", "huh", "pardon", "repeat", "again", "sorry", "kya", "फिर", "दोबारा"}
+META_ACK = {"ok", "okay", "yes", "yeah", "haan", "ha", "han", "done", "right", "correct", "check",
+            "sahi", "theek", "thik", "hmm", "हाँ", "हां", "ठीक", "सही"}
+
+
+def talk_about_task(text: str) -> str | None:
+    """"help", "repeat" or "ack" when the words are only about the task, else None."""
+    said = [t for t in tokens(text) if t not in FILLERS]
+    if not said:
+        return None
+    words = set(said)
+    if words <= META_GLUE | META_REPEAT and words & (META_REPEAT - {"sorry"}):
+        return "repeat"
+    if words <= META_GLUE | META_REPEAT | META_ACK | {"answer", "ans"} and words & META_ACK:
+        return "ack"      # "ok", "is it right?", "check my answer"
+    if words <= META_GLUE | META_REPEAT | META_HELP | META_ACK and words & META_HELP:
+        return "help"
+    return None
+
+
 def refusal(text: str) -> str | None:
     """"break" for stop or tired, "choices" for a bare no, else None."""
     said = " ".join(t for t in tokens(text) if t not in FILLERS)
@@ -242,6 +272,14 @@ def classify(card: dict, text: str, echo_phrases: list[dict] | None = None,
         if not final:
             return result(THINKING, "rules")
         return result(ECHOLALIA, "refusal", wants_out)
+    if final and not rubric_hits(card, text):
+        meta = talk_about_task(text)
+        if meta == "help":
+            return result(HELP_REQUEST, "rules")
+        if meta == "repeat":
+            return result(THINKING, "repeat", "repeat")
+        if meta == "ack":
+            return result(THINKING, "ack")
     if echo_overlap(card, text) >= ECHO_THRESHOLD and not adds_new_idea(card, text):
         if is_stumbling_start(card, text):
             return result(THINKING, "stumble")

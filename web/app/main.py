@@ -16,6 +16,17 @@ STATIC = Path(__file__).resolve().parent.parent / "static"
 app = FastAPI(title="Ek Kadam", docs_url=None, redoc_url=None)
 
 
+@app.middleware("http")
+async def revalidate_pages_and_code(request: Request, call_next):
+    """Pages, scripts and styles change between deploys: browsers must check before reusing them.
+    Voice clips and fonts never change under the same name, so they may be cached."""
+    response = await call_next(request)
+    path = request.url.path
+    if not path.startswith(("/static/audio/", "/static/assets/")) and not path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-cache")
+    return response
+
+
 def _client(request: Request) -> str:
     # Anyone can send this header. Trust it only behind a proxy that appends to it (Cloud Run).
     forwarded = request.headers.get("x-forwarded-for", "")

@@ -8,7 +8,7 @@ Built for the Scaler × Wispr Flow hackathon, "India Runs on Voice", theme: Incl
 | | |
 |---|---|
 | **Try it live** | <https://ek-kadam-web-681647512622.europe-west4.run.app> (narrated tour at `/judge`) |
-| **Demo video** | 2 min 54 s on YouTube (link in the hackathon submission) |
+| **Demo video** | <https://youtu.be/8KCxfsvC1L4> (2 min 54 s) |
 | **Pitch deck** | [`docs/Ek-Kadam-pitch-deck.pdf`](docs/Ek-Kadam-pitch-deck.pdf) |
 | **Run it yourself** | `docker compose up --build`, then <http://localhost:8080> (no keys needed) |
 

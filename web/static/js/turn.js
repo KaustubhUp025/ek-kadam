@@ -48,10 +48,19 @@ const save = () => store.set("session", log);
 
 // During a voice turn, listening is held while the app talks so it does not hear itself.
 // With Wispr the app stays quiet: Wispr's own microphone is open and the app cannot hold it.
-async function speak(text) {
+// A reply to the child waits a quiet moment, so it never lands on their last word.
+// Reading the question (on open, or when asked) starts at once.
+const SETTLE = 1000;
+
+async function speak(text, { reply = false } = {}) {
   const current = listener;
   if (el("mute").getAttribute("aria-pressed") === "true" || (current && config.wispr)) return;
   current?.hold();
+  if (reply) {
+    const mine = turnId;
+    await new Promise((resolve) => setTimeout(resolve, SETTLE));
+    if (mine !== turnId) return;   // moved on (Next, Back, Break) while waiting
+  }
   await Voice.play(text, { rate: el("slower").getAttribute("aria-pressed") === "true" ? 0.85 : 1 });
   if (current && listener === current) current.reset();
 }
@@ -290,7 +299,7 @@ function apply(result, final, reason) {
     showHint();
     say("Here is a smaller step.");
     freshSegment();
-    speak(el("hint").textContent);
+    speak(el("hint").textContent, { reply: true });
   } else if (result.state === "ECHOLALIA") {
     const refused = result.source === "refusal";
     if (!refused) notes.echoes += 1;
@@ -303,7 +312,7 @@ function apply(result, final, reason) {
       ? (pictures ? "That's okay. Tap a picture, or take a break." : "That's okay. You can take a break.")
       : (pictures ? "You can talk, or tap a picture." : "You can talk. Take your time.");
     say(line);
-    speak(line);
+    speak(line, { reply: true });
   } else if (result.state === "OFF_TOPIC_DRIFT") {
     notes.redirects += 1;
     el("anchor").textContent = `Let's come back to: ${card().question_literal}`;
@@ -311,7 +320,7 @@ function apply(result, final, reason) {
     el("keep").hidden = false;
     say("");
     freshSegment();
-    speak(el("anchor").textContent);
+    speak(el("anchor").textContent, { reply: true });
   } else if (result.source === "repeat") {
     freshSegment();
     say("");
@@ -349,7 +358,7 @@ function capture(answer, how, result) {
   save();
   showCaptured(full);
   el("anchor").hidden = true;
-  speak("Answer captured.");
+  speak("Answer captured.", { reply: true });
   say("");
 }
 
@@ -370,7 +379,7 @@ function openBreak() {
   paste.clear();
   el("break").hidden = false;
   el("resume").focus();
-  speak("Break time. There is no hurry.");
+  speak("Break time. There is no hurry.", { reply: true });
 }
 
 let sendingFor = -1;    // the turn whose "I'm done" is in flight

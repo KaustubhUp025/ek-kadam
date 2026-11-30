@@ -388,3 +388,29 @@ def test_acknowledgements_are_not_answers(speech):
 def test_short_real_attempts_are_still_kept(speech):
     card = MANGO if speech == "24" else SPOON
     assert engine.classify(card, speech, final=True)["state"] == engine.ANSWER_REACHED, speech
+
+
+def test_turns_the_rules_settle_do_not_use_the_daily_budget(monkeypatch):
+    from app import brain_client, guard
+    monkeypatch.setenv("BRAIN_URL", "http://brain.invalid")
+    monkeypatch.setenv("ACCESS_CODE", "secret")
+    monkeypatch.setattr(guard, "_day", {"date": "", "count": 0})
+    monkeypatch.setattr(brain_client, "judge", lambda card, text: None)
+    client = TestClient(app)
+    for _ in range(3):   # interim checks with no audio, settled without the judge
+        client.post("/api/turn", headers={"x-access-code": "secret"},
+                    data={"card": json.dumps(PLANTS), "cleaned": "I don't know"})
+    assert guard._day["count"] == 0
+    guard._hits.clear()
+
+
+def test_idle_clients_are_forgotten(monkeypatch):
+    from app import guard
+    guard._hits.clear()
+    guard._swept["at"] = 0.0
+    guard.rate_limit("10.9.9.9")
+    guard._hits["10.9.9.9"][-1] -= 120   # last seen two minutes ago
+    guard._swept["at"] = 0.0
+    guard.rate_limit("10.9.9.8")
+    assert "10.9.9.9" not in guard._hits
+    guard._hits.clear()

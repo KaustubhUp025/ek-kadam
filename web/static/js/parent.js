@@ -39,8 +39,13 @@ function cardEditor(card, number) {
             card.tap_choices.find((c) => c.label === label) || { label, icon: "star" });
           edited(card);
         }),
-      field("Words that show an answer (comma separated)", (card.concept_rubric.required[0] || []).join(", "),
-        (v) => { card.concept_rubric.required = v ? [list(v)] : []; edited(card); }),
+      // Each line is one idea the answer must contain; any word on that line counts for it.
+      field("Words that show an answer (comma separated, one line per idea)",
+        card.concept_rubric.required.map((group) => group.join(", ")).join("\n"),
+        (v) => {
+          card.concept_rubric.required = v.split("\n").map(list).filter((g) => g.length).slice(0, 5);
+          edited(card);
+        }, true),
       field("Similar example (second hint, must not give the answer)", ladder.rung_2_similar_example,
         (v) => { ladder.rung_2_similar_example = v; edited(card); }, true),
       field("Last hint: 2 choices to narrow to", ladder.rung_3_narrow_choices.join(", "),

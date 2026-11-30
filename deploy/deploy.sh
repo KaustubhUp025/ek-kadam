@@ -38,18 +38,39 @@ brain() {
 web() {
   setup
   : "${ACCESS_CODE:?set ACCESS_CODE to a long random string}"
+  BRAIN_URL=$(gcloud run services describe ek-kadam-brain --project "$PROJECT" \
+    --region "$REGION" --format 'value(status.url)' 2>/dev/null) || BRAIN_URL=""
+  if [ -z "$BRAIN_URL" ]; then
+    echo "No ek-kadam-brain service in $REGION. Run ./deploy/deploy.sh brain first." >&2
+    exit 1
+  fi
   gcloud iam service-accounts describe "$SA" --project "$PROJECT" >/dev/null 2>&1 ||
     gcloud iam service-accounts create ek-kadam-web --project "$PROJECT"
-  gcloud run services add-iam-policy-binding ek-kadam-brain --project "$PROJECT" \
-    --region "$REGION" --member "serviceAccount:$SA" --role roles/run.invoker >/dev/null
-  BRAIN_URL=$(gcloud run services describe ek-kadam-brain --project "$PROJECT" \
-    --region "$REGION" --format 'value(status.url)')
+  # A new service account takes a little while to become visible to IAM; retry until it is.
+  local attempt
+  for attempt in 1 2 3 4 5 6; do
+    gcloud run services add-iam-policy-binding ek-kadam-brain --project "$PROJECT" \
+      --region "$REGION" --member "serviceAccount:$SA" --role roles/run.invoker >/dev/null && break
+    [ "$attempt" = 6 ] && { echo "Could not let $SA call the brain service." >&2; exit 1; }
+    echo "Waiting for the new service account to be ready..." >&2
+    sleep $((attempt * 5))
+  done
   gcloud builds submit . --project "$PROJECT" --region "$BUILD_REGION" --tag "$REPO/web"
   access=--no-allow-unauthenticated
   [ "${PUBLIC:-0}" = "1" ] && access=--allow-unauthenticated
+  # An env-vars file, not --set-env-vars: gcloud splits that on commas, which a code may contain.
+  local env_file
+  env_file=$(mktemp)
+  trap 'rm -f "$env_file"' EXIT
+  yaml_quote() { local q="'"; printf "'%s'" "${1//$q/$q$q}"; }   # YAML single-quoted string
+  {
+    echo "BRAIN_URL: $(yaml_quote "$BRAIN_URL")"
+    echo "ACCESS_CODE: $(yaml_quote "$ACCESS_CODE")"
+    echo "TRUST_PROXY: '1'"
+  } > "$env_file"
   gcloud run deploy ek-kadam-web --project "$PROJECT" --region "$REGION" --image "$REPO/web" \
     --service-account "$SA" --cpu 1 --memory 1Gi --min-instances 0 --max-instances 1 \
-    --set-env-vars "BRAIN_URL=$BRAIN_URL,ACCESS_CODE=$ACCESS_CODE,TRUST_PROXY=1" $access
+    --env-vars-file "$env_file" $access
 }
 
 "${1:?usage: deploy.sh brain|web}"

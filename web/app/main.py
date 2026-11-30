@@ -95,7 +95,7 @@ def compile_text(body: CompileText, request: Request, x_access_code: str | None 
     text = body.text.strip()[: guard.MAX_TEXT]
     if not text:
         raise HTTPException(400, "Add some homework text first.")
-    if guard.may_use_ai(x_access_code, _client(request)):
+    if guard.ai_allowed(x_access_code, _client(request)) and guard.spend():
         reply = brain_client.compile_cards(text=text) or {}
         made = cards.clean_cards(reply.get("cards", []))
         if made:
@@ -107,11 +107,14 @@ def compile_text(body: CompileText, request: Request, x_access_code: str | None 
 async def compile_file(request: Request, file: UploadFile = File(...),
                        x_access_code: str | None = Header(None)):
     guard.rate_limit(_client(request))
-    if not guard.may_use_ai(x_access_code, _client(request)):
+    if not guard.ai_allowed(x_access_code, _client(request)):
         raise HTTPException(503, "Photo reading needs the AI service, which is not set up "
                                  "here. Paste the questions as text instead.")
     data = await guard.read_limited(file, guard.MAX_UPLOAD)
     images = await run_in_threadpool(ingest.to_images, data)
+    if not guard.spend():   # counted only once the file is known to be readable
+        raise HTTPException(503, "The AI has done all the work it may do today. "
+                                 "Paste the questions as text instead.")
     reply = await run_in_threadpool(brain_client.compile_cards, "", images) or {}
     transcript = reply.get("transcript", [])[:30]
     proposed = cards.clean_cards(reply.get("cards", []))
@@ -142,9 +145,9 @@ async def turn(request: Request,
     except ValueError as error:
         raise HTTPException(400, "Bad card data.") from error
 
-    use_ai = guard.may_use_ai(x_access_code, _client(request))
+    use_ai = guard.ai_allowed(x_access_code, _client(request))
     heard, heard_by = browser_text.strip()[: guard.MAX_TEXT], "browser" if browser_text else "none"
-    if audio is not None and use_ai:
+    if audio is not None and use_ai and guard.spend():
         data = await guard.read_limited(audio, guard.MAX_AUDIO)
         hints = card_data.get("ncert_keywords", []) + [p.get("phrase", "") for p in phrases]
         whisper = await run_in_threadpool(brain_client.transcribe, data, hints)
@@ -154,7 +157,12 @@ async def turn(request: Request,
     cleaned = cleaned.strip()[: guard.MAX_TEXT]
     heard = heard[: guard.MAX_TEXT]
     merged = await run_in_threadpool(merger.merge, card_data, heard, cleaned)
-    judge = brain_client.judge if use_ai else None
+
+    def judge_counted(card: dict, text: str) -> str | None:
+        # Counted here, so turns the rules settle on their own cost nothing.
+        return brain_client.judge(card, text) if guard.spend() else None
+
+    judge = judge_counted if use_ai else None
 
     # A help request or echo in either transcript counts: cleanup may remove repeats.
     verdict = await run_in_threadpool(

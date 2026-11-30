@@ -12,6 +12,7 @@ let aiReady = false;
 let aiWaking = false;
 const canListen = () => aiReady || aiWaking || browserVoice || config.wispr === true;
 let checking = false;
+let checkSeq = 0;   // only the newest check's reply is used
 let checkedThisPause = false;
 let lastResult = null;
 let previousAnswer = "";
@@ -66,7 +67,8 @@ function renderQuestion() {
   node.textContent = "";
   if (!marks.length) { node.textContent = text; return; }
   const escaped = marks.map((m) => m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  text.split(new RegExp(`(${escaped.join("|")})`, "i")).forEach((part) => {
+  // Whole words only, as the server matches them: "sun" must not light up inside "Sunday".
+  text.split(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(${escaped.join("|")})(?![\\p{L}\\p{M}\\p{N}])`, "iu")).forEach((part) => {
     const hit = marks.some((m) => m.toLowerCase() === part.toLowerCase());
     node.append(hit ? make("mark", {}, part) : part);
   });
@@ -247,18 +249,20 @@ async function check(final, reason) {
   const audio = listener?.blob();
   if (audio && aiReady) body.append("audio", audio, "turn.webm");
   checking = true;
+  const seq = ++checkSeq;
   try {
     const result = await api("/api/turn", { method: "POST", body });
     if (mine !== turnId) return null;   // child pressed Break, Back or Next
+    if (seq !== checkSeq) return null;  // a newer check (I'm done, paste) replaced this one
     apply(result, final, reason);
     return result;
   } catch (error) {
-    if (mine === turnId) say(/429/.test(error.message) || /too many/i.test(error.message)
+    if (mine === turnId && seq === checkSeq) say(/429/.test(error.message) || /too many/i.test(error.message)
       ? "Too many tries in a minute. Wait a moment, or tap a picture."
       : "That did not go through. Tap I'm done again, or tap a picture.");
     return null;
   } finally {
-    checking = false;
+    if (seq === checkSeq) checking = false;
   }
 }
 

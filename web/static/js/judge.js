@@ -197,6 +197,13 @@ async function act(card, options, child = false) {
   }
 }
 
+// During the tour, lift the page just enough that the learner's last line sits above the bar.
+function clearTourBar() {
+  if (!document.body.classList.contains("touring") || el("tourBar").hidden) return;
+  const hidden = el("childView").getBoundingClientRect().bottom - el("tourBar").getBoundingClientRect().top + 12;
+  if (hidden > 0) scrollBy(0, hidden);
+}
+
 async function run(card, { heard, cleaned = "", final = false, phrases = [], spoken = false }) {
   const mine = ++request;
   el("labError").hidden = true;
@@ -225,11 +232,16 @@ async function run(card, { heard, cleaned = "", final = false, phrases = [], spo
     // Keep cause and effect on one screen; on a phone during the tour, show the learner's card.
     const narrowTour = document.body.classList.contains("touring") && innerWidth < 860;
     (narrowTour ? document.querySelector(".screen .question-card") : el("scenarios")).scrollIntoView({ block: "start" });
+    clearTourBar();
     return result;
   } catch (error) {
     if (mine !== request) return;
+    // Never leave the previous result on screen as if it answered this one.
+    showPath(null);
+    el("verdictLine").hidden = true;
     el("labError").textContent = error.message;
     el("labError").hidden = false;
+    el("labError").scrollIntoView({ block: "nearest" });
   }
   return null;
 }

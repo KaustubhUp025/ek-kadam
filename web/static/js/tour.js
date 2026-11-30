@@ -94,6 +94,7 @@ async function startTour() {
   const log = [];
   el("tourSummary").hidden = true;
   el("tourBar").hidden = false;
+  el("tourPause").hidden = el("tourSkip").hidden = false;
   document.body.classList.add("touring");
   resetLab(cards[0]);
   // On a phone the tour bar covers the lower half, so start at the learner's card.
@@ -137,6 +138,8 @@ async function startTour() {
   el("tourStep").textContent = "Done";
   el("tourSummary").scrollIntoView({ block: "start" });
   await tourSay(mine, "narrator", script.outro, "Narrator");
+  if (!alive()) return;
+  el("tourPause").hidden = el("tourSkip").hidden = true;   // nothing left to pause or skip
 }
 
 function setUpTour() {

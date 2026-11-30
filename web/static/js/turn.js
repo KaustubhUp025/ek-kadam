@@ -253,7 +253,9 @@ async function check(final, reason) {
     apply(result, final, reason);
     return result;
   } catch (error) {
-    if (mine === turnId) say("That did not go through. Tap I'm done again, or tap a picture.");
+    if (mine === turnId) say(/429/.test(error.message) || /too many/i.test(error.message)
+      ? "Too many tries in a minute. Wait a moment, or tap a picture."
+      : "That did not go through. Tap I'm done again, or tap a picture.");
     return null;
   } finally {
     checking = false;
@@ -306,6 +308,10 @@ function apply(result, final, reason) {
     say("");
     freshSegment();
     speak(el("anchor").textContent);
+  } else if (result.source === "repeat") {
+    freshSegment();
+    say("");
+    speak(card().question_literal);   // asked to hear it again: not a hint, not an answer
   } else if (result.state === "ANSWER_REACHED" && final) {
     capture(result.answer, howAnswered(result), result);
   } else if (result.state === "THINKING" && result.source === "stumble") {

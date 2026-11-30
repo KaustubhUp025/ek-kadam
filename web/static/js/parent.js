@@ -97,7 +97,6 @@ function readEchoPhrases() {
 
 let aiState = "";
 let statusTimer;
-let silentOk = false;   // the parent has accepted a session without voice
 let sentCode = "";
 
 function keepSettings() {
@@ -109,7 +108,6 @@ function keepSettings() {
   el("wispr").disabled = !allowed;
   if (!allowed) el("wispr").checked = false;
   el("browserSpeech").disabled = speaker === "older";
-  silentOk = false;
   saveSettings({ browserSpeech: el("browserSpeech").checked,
     patience: Number(el("patience").value), speaker,
     confirmed: el("confirmed").checked, wispr: el("wispr").checked,
@@ -126,6 +124,7 @@ function voiceReady() {
 }
 
 function voiceNote() {
+  el("startSession").textContent = voiceReady() ? "Start session" : "Start with tap and type";
   const show = el("under16").checked && aiState && aiState !== "ready";
   el("voiceNote").hidden = !show;
   if (!show) return;
@@ -223,14 +222,9 @@ async function begin() {
     else if (deck.some((c) => !c.parent_approved)) el("startStatus").textContent = "Please check and approve every card first.";
     else if (el("older").checked && !el("confirmed").checked) {
       el("startStatus").textContent = "Tick the age or permission box, or choose under-16 safe mode.";
-    } else if (!voiceReady() && !silentOk) {
-      silentOk = true;
-      el("startStatus").textContent = "The learner will not be able to speak yet (see the note above)."
-        + " Press Start again to go on with tapping and typing only.";
     } else {
-      const accepted = silentOk;
+      // The button already says "Start with tap and type" when voice is not ready: one press.
       keepSettings();
-      silentOk = accepted;
       store.remove("session");
       location.href = "/child";
     }
@@ -241,7 +235,10 @@ async function begin() {
   showStatus();
   const samples = await api("/api/samples");
   samples.forEach((sample) => el("samples").append(make("button", {
-    type: "button", onclick: () => setDeck(sample.cards, `Loaded: ${sample.title}`),
+    // Age belongs to the learner, not the homework: say so, never switch the mode for them.
+    type: "button", onclick: () => setDeck(sample.cards, `Loaded: ${sample.title}`
+      + (sample.id === "nios-secondary" && el("under16").checked
+        ? ". This sample is for older learners. If the learner is 16 or older, choose 16+ under “Who will speak the answers?”" : "")),
   }, `Load ${sample.title}`)));
 }
 

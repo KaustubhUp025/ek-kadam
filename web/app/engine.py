@@ -59,6 +59,16 @@ HELP_PATTERNS = [
     r"\b(solve|kar)\s+(it\s+)?(kar\s*do|do)\b",
     r"\bsolve\s+(it|this|kar)\b",
     r"\b(help\s+me|help\s+karo|madad)\b",
+    r"^\s*(please\s+|pls\s+|plz\s+)?help(\s+please|\s+pls|\s+plz)?\s*$",
+    r"\b(need|want)\s+(some\s+|a\s+little\s+)?help\b",
+    r"\b(give|show)\s+(me\s+)?(a\s+|some\s+|one\s+)?(clue|hint)\b",
+    r"^\s*(a\s+|one\s+)?(clue|hint)(\s+(please|pls|plz|do|dedo|de|dijiye|chahiye))?\s*$",
+    r"\b(hint|clue)\s+(do|dedo|de\s*do|dijiye|chahiye)\b",
+    r"\b(answer|jawab|uttar|hint|madad)\s+chahiye\b",
+    r"\bidk\b",
+    r"\bcan\s+you\s+(just\s+)?(do|solve|write|answer|finish)\b",
+    r"\b(kuch\s+)?samajh\s+(mein\s+|me\s+)?(nahi|nahin)\s+(aaya|aa\s+raha|aata)\b",
+    r"\bno\s+idea\b",
     r"\b(i\s+don'?t\s+know|nahi\s+pata|nahin\s+pata|pata\s+nahi)\b",
     r"(बता\s*(दो|ओ|दीजिए)|जवाब\s+बता|मदद|पता\s+नहीं|नहीं\s+पता)",
 ]
@@ -78,7 +88,16 @@ REFUSING = {"no", "nahi", "nahin", "nahi nahi", "mujhe nahi karna", "nahi karna"
             # Giving up or asking to move on: offer pictures or a break, never keep it.
             "i can't do this", "i cant do this", "i can not do this", "i cannot do this",
             "i give up", "skip", "skip it", "skip this", "next", "next question",
-            "mujhse nahi hoga", "main nahi kar sakta", "main nahi kar sakti"}
+            "mujhse nahi hoga", "main nahi kar sakta", "main nahi kar sakti",
+            "pass", "whatever", "forget it", "leave it", "i am bored", "i'm bored", "im bored",
+            "this is boring", "boring", "chhodo", "chodo", "rehne do", "jaane do", "जाने दो",
+            "छोड़ो", "रहने दो"}
+# Asking to hear the question again: read it again, never keep it, never count a hint.
+REPEATING = {"repeat", "repeat it", "repeat please", "please repeat", "can you repeat",
+             "can you repeat that", "can you repeat it", "say it again", "say that again",
+             "again", "once more", "read it again", "read again", "what was the question",
+             "dobara", "dobara bolo", "phir se", "phir se bolo", "ek baar aur", "फिर से",
+             "दोबारा", "दोबारा बोलो", "फिर से बोलो"}
 
 NUMBER_WORDS = {
     "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
@@ -118,6 +137,10 @@ def contains_phrase(text: str, phrase: str) -> bool:
 def is_help_request(text: str) -> bool:
     plain = normalize(text)
     return any(re.search(p, plain) for p in HELP_PATTERNS)
+
+
+def wants_repeat(text: str) -> bool:
+    return " ".join(t for t in tokens(text) if t not in FILLERS) in REPEATING
 
 
 def refusal(text: str) -> str | None:
@@ -201,9 +224,14 @@ def classify(card: dict, text: str, echo_phrases: list[dict] | None = None,
     def result(state: str, source: str, action: str | None = None) -> dict:
         return {"state": state, "source": source, "hits": rubric_hits(card, text), "action": action}
 
+    if wants_repeat(text):
+        return result(THINKING, "repeat", "repeat")
     if not content_words(text) and not is_help_request(text):
         return result(THINKING, "rules")
     if is_help_request(text):
+        # "Plants need sunlight... just tell me if it's right" is an attempt: keep their words.
+        if final and rubric_hits(card, text) and adds_new_idea(card, text):
+            return result(ANSWER_REACHED, "rubric")
         return result(HELP_REQUEST, "rules")
     phrase = matched_phrase(text, echo_phrases or [])
     if phrase:

@@ -19,7 +19,7 @@ Open <http://localhost:8080> in Chrome.
    with sound). A simulated child pauses, drifts, repeats the question and asks for the answer.
    Every verdict comes from the real rules engine.
 2. **Try to make it answer.** Press an example, type, or (in Chrome) say it yourself.
-3. **On <http://localhost:8080>**, load a sample, choose who will speak and start a child session.
+3. **On <http://localhost:8080>**, load a sample, choose who will speak and start a session.
    To speak without the AI service, tick "allow Chrome's speech service" or confirm the 16+ mode.
    Say "answer bata do": you get a hint, never the answer.
 

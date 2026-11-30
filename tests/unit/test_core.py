@@ -327,3 +327,35 @@ def test_adult_deck_hints_keep_the_answer_back():
 def test_giving_up_is_never_kept_as_an_answer(speech):
     result = engine.classify(SPOON, speech, final=True)
     assert result["state"] != engine.ANSWER_REACHED
+
+
+@pytest.mark.parametrize("speech", [
+    "help", "help please", "I need help", "give me a clue", "hint do", "a hint please",
+    "mujhe answer chahiye", "kuch samajh nahi aaya", "idk", "can you do it", "can you solve this",
+    "no idea",
+])
+def test_more_help_requests_get_a_hint(speech):
+    assert engine.classify(SPOON, speech, final=True)["state"] == engine.HELP_REQUEST
+
+
+@pytest.mark.parametrize("speech", ["pass", "whatever", "forget it", "leave it", "I am bored",
+                                    "chhodo", "rehne do"])
+def test_brushing_off_is_never_kept_as_an_answer(speech):
+    result = engine.classify(SPOON, speech, final=True)
+    assert result["state"] != engine.ANSWER_REACHED and result["action"] == "choices"
+
+
+@pytest.mark.parametrize("speech", ["can you repeat", "repeat", "dobara bolo", "phir se", "say it again"])
+def test_asking_to_hear_it_again_reads_the_question(speech):
+    result = engine.classify(SPOON, speech, final=True)
+    assert result["state"] == engine.THINKING and result["action"] == "repeat"
+
+
+def test_an_attempt_with_a_plea_is_kept():
+    speech = "metal carries the heat to the handle, just tell me if it is right"
+    assert engine.classify(SPOON, speech, final=True)["state"] == engine.ANSWER_REACHED
+
+
+def test_help_inside_an_answer_is_still_an_answer():
+    speech = "the metal helps the heat travel up"
+    assert engine.classify(SPOON, speech, final=True)["state"] == engine.ANSWER_REACHED

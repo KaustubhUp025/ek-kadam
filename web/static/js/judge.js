@@ -154,7 +154,8 @@ function showRecord(result) {
   const kept = set((d) => (d.op === "replace" ? d.chosen : ""));
   words("recHeard", result.heard, (w) => (removed.has(w) ? "dropped" : heardDiffers.has(w) ? "differs" : ""));
   words("recCleaned", result.cleaned, (w) => (cleanedDiffers.has(w) ? "differs" : ""));
-  words("recAnswer", result.answer, (w) => (kept.has(w) ? "kept" : ""));
+  if (result.state === "ANSWER_REACHED") words("recAnswer", result.answer, (w) => (kept.has(w) ? "kept" : ""));
+  else el("recAnswer").textContent = "Nothing. This turn is not an answer, so it is not saved.";
   el("recNote").textContent = result.diff.length
     ? "Where the two disagreed, the card’s keywords chose between them. No new word is ever added."
     : "No word in the record was added by the app.";

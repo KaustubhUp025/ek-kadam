@@ -5,6 +5,25 @@ It helps a child start, stay with and finish **their own** answer. It never supp
 
 Built for the Scaler × Wispr Flow hackathon, "India Runs on Voice", theme: Inclusive education.
 
+| | |
+|---|---|
+| **Try it live** | <https://ek-kadam-web-681647512622.europe-west4.run.app> (narrated tour at `/judge`) |
+| **Demo video** | 2 min 54 s on YouTube (link in the hackathon submission) |
+| **Pitch deck** | [`docs/Ek-Kadam-pitch-deck.pdf`](docs/Ek-Kadam-pitch-deck.pdf) |
+| **Run it yourself** | `docker compose up --build`, then <http://localhost:8080> (no keys needed) |
+
+## How it works, in one minute
+
+1. **A parent adds homework by voice.** They read the school diary aloud with Wispr Flow (or
+   paste it, or upload a photo). Each question becomes one card, and the parent checks every card.
+   The learner only ever sees words a grown-up approved.
+2. **The learner answers by speaking, one question at a time.** Every turn is sorted by simple
+   rules: thinking, asking for help, repeating the question (echo), drifting off topic, or an answer.
+3. **Help never becomes the answer.** Asking for the answer gives one more small step: the key
+   words light up, then a similar everyday example, then two choices. A pause never ends a turn.
+4. **The learner's own words are kept**, unmarked, to copy into the notebook, and the parent gets a
+   session sheet: how each answer came in, hints used, and what was heard next to what Wispr cleaned.
+
 ## Quick start (no keys, no model downloads)
 
 ```bash
@@ -80,6 +99,14 @@ It sleeps when unused, so the first request can wait one to two minutes; turns u
 engine until it is ready.
 
 ### What we have and have not tested
+
+- **Real users:** the builder and the builder's brother have both used it end to end.
+- **Real Wispr Flow on Windows:** a parent dictating the school diary, and a 16+ learner asking
+  for the answer and then answering, both recorded in the demo video. The voices in the video are
+  synthetic (Gemini TTS) played into the microphone, so Wispr's transcription is real.
+- **177 automated tests** (rules engine, sample cards, fixed messages, voice clips): `pytest`.
+- **Not yet:** a supervised session with an autistic child. Nothing about learning has been
+  measured.
 
 Tested with computer-generated voices, not children: speech to text, answer judging (including
 Hinglish and Devanagari text) and the merge with Wispr's cleaned text. Photo reading was tried on

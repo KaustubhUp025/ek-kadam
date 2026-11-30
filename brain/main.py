@@ -29,6 +29,10 @@ OLLAMA = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
 MODEL = os.getenv("VL_MODEL", "qwen2.5vl:7b")
 WHISPER_DIR = os.getenv("WHISPER_DIR", "/models/whisper")
 LANGUAGE = os.getenv("WHISPER_LANGUAGE") or None   # None lets Whisper detect it
+# Whole /compile request, kept below the web client's wait (brain_client.COMPILE_TIMEOUT, 180s)
+# so the GPU never keeps working on a reply nobody is waiting for.
+COMPILE_BUDGET = float(os.getenv("COMPILE_BUDGET", "150"))
+CARD_RESERVE = 45.0   # left over for making cards after the pages are copied
 
 app = FastAPI(title="Ek Kadam brain", docs_url=None, redoc_url=None)
 state = {"whisper": None, "llm": False, "error": ""}
@@ -164,11 +168,16 @@ def compile_cards(body: Homework):
         decode(image)
     # Two steps for photos: copy the words first, then make cards from that copy only.
     # Making cards straight from a hard photo produced questions that were not on the page.
+    deadline = time.monotonic() + COMPILE_BUDGET
     lines: list[str] = []
-    for image in body.images_b64:
+    for page, image in enumerate(body.images_b64):
+        left = deadline - time.monotonic() - CARD_RESERVE
+        if left < 10:
+            log.warning("out of time: %d of %d pages copied", page, len(body.images_b64))
+            break
         try:
             seen = chat(TRANSCRIBE_SYSTEM, "Copy the homework on this page.", TRANSCRIBE_SCHEMA,
-                        [image])
+                        [image], timeout=min(90.0, left))
         except (httpx.HTTPError, ValueError) as error:   # an unreadable page, not a crash
             log.warning("page not transcribed: %s", type(error).__name__)
             continue
@@ -179,7 +188,8 @@ def compile_cards(body: Homework):
     if not text.strip():
         return {"cards": [], "transcript": []}
     try:
-        made = chat(COMPILE_SYSTEM, f"Homework:\n{text[:4000]}", COMPILE_SCHEMA, limit=3500)
+        made = chat(COMPILE_SYSTEM, f"Homework:\n{text[:4000]}", COMPILE_SCHEMA, limit=3500,
+                    timeout=max(5.0, min(90.0, deadline - time.monotonic())))
     except (httpx.HTTPError, ValueError) as error:
         raise HTTPException(502, "could not make cards") from error
     return {"cards": made.get("cards", [])[:8], "transcript": lines}
